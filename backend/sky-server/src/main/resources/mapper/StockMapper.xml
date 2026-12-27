@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.mapper.StockMapper">
+    <!-- 根据商品id查询库存 -->
+    <select id="select" resultType="com.sky.entity.Stock">
+        SELECT id, goods_id, quantity, version, warn_num, create_time, update_time
+        FROM stock
+        WHERE goods_id = #{goodsId}
+    </select>
+
+    <!-- 更新库存，乐观锁version -->
+    <update id="updateStockWithVersion">
+        UPDATE stock
+        SET quantity = #{quantity}, version = #{version}+1, update_time = now()
+        WHERE id = #{id} AND version = #{version}
+    </update>
+
+    <select id="selectStockPage" resultType="com.sky.vo.StockVO">
+        SELECT
+        s.goods_id,
+        s.quantity,
+        s.warn_num,
+        m.material_name AS goods_name
+        FROM stock s
+        LEFT JOIN material m ON s.goods_id = m.id
+        <where>
+            <if test="dto.keyword != null and dto.keyword != ''">
+                (CAST(s.goods_id AS CHAR) LIKE CONCAT('%', #{dto.keyword}, '%') OR m.material_name LIKE CONCAT('%', #{dto.keyword}, '%'))
+            </if>
+        </where>
+    </select>
+</mapper>

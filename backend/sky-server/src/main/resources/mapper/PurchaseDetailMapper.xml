@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.mapper.PurchaseDetailMapper">
+
+    <select id="listByPurchaseId" resultType="com.sky.entity.PurchaseDetail">
+        SELECT id, purchase_id, goods_id, goods_name, number, price, sub_total
+        FROM purchase_detail
+        WHERE purchase_id = #{purchaseId}
+    </select>
+
+</mapper>

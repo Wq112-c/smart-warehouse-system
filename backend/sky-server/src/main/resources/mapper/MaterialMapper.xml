@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.mapper.MaterialMapper">
+
+
+
+
+<!--    &lt;!&ndash;批量删除&ndash;&gt;-->
+<!--    <delete id="delete">-->
+<!--        delete from logistics-->
+<!--        where id in-->
+<!--        <foreach collection="ids" item="id" open="(" separator="," close=")">-->
+<!--            #{id}-->
+<!--        </foreach>-->
+<!--    </delete>-->
+
+    <!-- 查询material全部数据 -->
+    <select id="list" resultType="com.sky.entity.Material">
+        select
+            id,
+            material_name,
+            category_id,
+            spec,
+            unit,
+            unit_price,
+            safe_qty,
+            status,
+            remark,
+            create_user,
+            update_user,
+            create_time,
+            update_time
+        from material
+    </select>
+
+<!--    &lt;!&ndash; 修改数据 &ndash;&gt;-->
+<!--    <update id="update">-->
+<!--        update logistics-->
+<!--        set name = #{name},-->
+<!--            price = #{price},-->
+<!--            status = #{status},-->
+<!--            update_time = #{updateTime},-->
+<!--            update_user = #{updateUser}-->
+<!--        where id = #{id}-->
+<!--    </update>-->
+</mapper>
