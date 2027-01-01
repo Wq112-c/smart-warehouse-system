@@ -1,65 +1,65 @@
 <template>
-  <div class="auth-page">
-    <div class="auth-card">
-      <div class="auth-header">
-        <div class="brand">仓</div>
-        <h1>创建账号</h1>
-        <p>注册后使用手机号和密码登录</p>
-      </div>
+  <auth-layout title="创建账号" description="注册后即可使用手机号登录">
+    <el-form ref="registerForm" label-position="top" :model="registerForm" :rules="registerRules">
+      <el-form-item prop="phone" label="手机号码">
+        <el-input
+          id="phone"
+          v-model.trim="registerForm.phone"
+          prefix-icon="el-icon-mobile-phone"
+          placeholder="手机号"
+          type="tel"
+          maxlength="11"
+          autocomplete="tel"
+          clearable
+        />
+      </el-form-item>
 
-      <el-form ref="registerForm" :model="registerForm" :rules="registerRules">
-        <el-form-item prop="phone">
-          <el-input
-            v-model.trim="registerForm.phone"
-            prefix-icon="el-icon-mobile-phone"
-            placeholder="手机号"
-            type="tel"
-            maxlength="11"
-            autocomplete="tel"
-            clearable
-          />
-        </el-form-item>
+      <el-form-item prop="password" label="密码">
+        <el-input
+          id="password"
+          v-model="registerForm.password"
+          prefix-icon="el-icon-lock"
+          type="password"
+          autocomplete="new-password"
+          placeholder="密码（至少 6 位）"
+          show-password
+        />
+      </el-form-item>
 
-        <el-form-item prop="password">
-          <el-input
-            v-model="registerForm.password"
-            prefix-icon="el-icon-lock"
-            type="password"
-            placeholder="密码（至少 6 位）"
-            show-password
-          />
-        </el-form-item>
+      <el-form-item prop="confirmPassword" label="确认密码">
+        <el-input
+          id="confirmPassword"
+          v-model="registerForm.confirmPassword"
+          prefix-icon="el-icon-lock"
+          type="password"
+          autocomplete="new-password"
+          placeholder="确认密码"
+          show-password
+          @keyup.enter.native="handleRegister"
+        />
+      </el-form-item>
 
-        <el-form-item prop="confirmPassword">
-          <el-input
-            v-model="registerForm.confirmPassword"
-            prefix-icon="el-icon-lock"
-            type="password"
-            placeholder="确认密码"
-            show-password
-            @keyup.enter.native="handleRegister"
-          />
-        </el-form-item>
+      <el-button
+        class="submit-btn"
+        type="primary"
+        :loading="loading"
+        @click="handleRegister"
+      >创建账号</el-button>
+    </el-form>
 
-        <el-button
-          class="submit-btn"
-          type="primary"
-          :loading="loading"
-          @click="handleRegister"
-        >注 册</el-button>
-      </el-form>
-
-      <div class="auth-footer">
-        <span>已有账号？</span>
-        <router-link to="/login">返回登录</router-link>
-      </div>
+    <div class="auth-footer">
+      <span>已有账号？</span>
+      <router-link to="/login">返回登录</router-link>
     </div>
-  </div>
+  </auth-layout>
 </template>
 
 <script>
+import AuthLayout from '@/components/AuthLayout'
+
 export default {
   name: 'Register',
+  components: { AuthLayout },
   data() {
     const validateConfirmPassword = (rule, value, callback) => {
       if (value !== this.registerForm.password) {

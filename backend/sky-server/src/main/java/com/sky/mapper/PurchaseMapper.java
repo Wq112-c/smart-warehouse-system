@@ -12,11 +12,15 @@ import java.time.LocalDateTime;
 @Mapper
 public interface PurchaseMapper extends BaseMapper<Purchase> {
 
-     Purchase getById(Long id) ;
+    Purchase findVisible(@Param("id") Long id, @Param("userId") long userId,
+                         @Param("admin") boolean admin);
 
-     void update(Purchase purchase);
+    int resubmitRejected(@Param("id") Long id, @Param("userId") long userId,
+                          @Param("admin") boolean admin);
 
-     PurchaseStatisticsVO statistics(@Param("startTime") LocalDateTime startTime,
+    int auditPending(@Param("id") Long id, @Param("auditStatus") Integer auditStatus);
+
+    PurchaseStatisticsVO statistics(@Param("startTime") LocalDateTime startTime,
                                      @Param("endTime") LocalDateTime endTime);
 
 

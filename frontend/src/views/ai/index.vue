@@ -1,20 +1,23 @@
 <template>
-  <div class="ai-chat-container">
-    <div class="ai-chat-panel">
-      <div class="ai-chat-header">
-        <div class="ai-header-icon">
-          <i class="el-icon-chat-dot-round" />
-        </div>
-        <div>
-          <h2>智能助手</h2>
-          <p>我是基于 DeepSeek 的仓库问答助手</p>
-        </div>
-        <div class="ai-header-actions">
-          <el-button type="text" icon="el-icon-refresh-left" @click="newChat">新对话</el-button>
+  <div class="app-container chat">
+    <header class="page-heading">
+      <div>
+        <h1>智能助手</h1>
+        <p>仓储业务问答 · DeepSeek</p>
+      </div>
+      <el-button icon="el-icon-plus" :disabled="loading" @click="newChat">新对话</el-button>
+    </header>
+    <section class="data-panel chat-panel">
+      <div v-if="!messages.length" class="suggestions">
+        <i class="el-icon-magic-stick" />
+        <h2>今天想了解什么？</h2>
+        <div class="questions">
+          <button v-for="prompt in suggestions" :key="prompt.text" type="button" @click="choose(prompt.text)">
+            <i :class="prompt.icon" />{{ prompt.text }}
+          </button>
         </div>
       </div>
-
-      <div ref="messageList" class="message-list">
+      <div v-else ref="messageList" class="message-list" role="log">
         <div
           v-for="(item, index) in messages"
           :key="index"
@@ -34,24 +37,30 @@
                 <i class="el-icon-cpu" /> {{ step.description }}
               </div>
             </div>
-            <div class="message-bubble">{{ item.content }}</div>
+            <div class="message-bubble">{{ item.content || (loading ? '正在思考…' : '') }}</div>
             <div v-if="item.role === 'assistant' && index === messages.length - 1" class="message-actions">
               <el-button size="mini" type="text" :disabled="loading" @click="regenerate(item)">重新生成</el-button>
             </div>
           </div>
         </div>
       </div>
-
-      <div class="chat-input-area">
+      <div class="composer">
         <el-input
-          v-model.trim="input"
-          placeholder="输入你的问题，按 Enter 发送"
-          @keyup.enter.native="send"
+          ref="question"
+          v-model="input"
+          type="textarea"
+          resize="none"
+          :autosize="{ minRows: 2, maxRows: 5 }"
+          placeholder="输入想了解的仓储问题"
+          @keydown.enter.exact.native="onEnter"
         />
-        <el-button v-if="loading" type="danger" plain @click="stopGeneration">停止生成</el-button>
-        <el-button v-else type="primary" @click="send">发送</el-button>
+        <div class="send-bar">
+          <span>Enter 发送，Shift + Enter 换行</span>
+          <el-button v-if="loading" size="small" type="danger" plain @click="stopGeneration">停止生成</el-button>
+          <el-button v-else size="small" type="primary" icon="el-icon-position" :disabled="!input.trim()" @click="send">发送</el-button>
+        </div>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
@@ -71,6 +80,17 @@ export default {
     }
   },
   computed: {
+    suggestions() {
+      const can = this.$store.getters.can
+      const prompts = [
+        { key: 'userorder:query', text: can('order:listAll') ? '今天新增了多少订单？' : '我的订单分别是什么状态？', icon: 'el-icon-document' },
+        { key: 'stock:query', text: '哪些物料低于安全库存？', icon: 'el-icon-box' },
+        { key: 'logistics:query', text: '查询防滑手套的规格和单价', icon: 'el-icon-collection' },
+        { key: 'supplier:query', text: '有哪些可选的供应商？', icon: 'el-icon-truck' },
+        { key: 'purchase:stat', text: '汇总采购单数量和金额', icon: 'el-icon-pie-chart' }
+      ]
+      return prompts.filter(item => can(item.key))
+    },
     userName() {
       return this.$store.getters.name || '我'
     },
@@ -93,41 +113,28 @@ export default {
     this.initSession()
   },
   methods: {
-    initSession() {
-      this.sessionId = localStorage.getItem('ai_session_id') || ''
-      if (this.sessionId) {
-        this.loadHistory()
-      } else {
-        this.messages = [
-          {
-            role: 'assistant',
-            content: '你好，我是智能助手，有什么问题可以问我。'
-          }
-        ]
-      }
+    choose(text) {
+      this.input = text
+      this.$refs.question.focus()
     },
-    async loadHistory() {
-      const res = await getAiHistory(this.sessionId)
-      if (res && res.data && res.data.length) {
-        this.messages = res.data
-      } else {
-        this.messages = [
-          {
-            role: 'assistant',
-            content: '你好，我是智能助手，有什么问题可以问我。'
-          }
-        ]
+    onEnter(event) {
+      if (event.isComposing || event.keyCode === 229) return
+      event.preventDefault()
+      this.send()
+    },
+    async initSession() {
+      const id = localStorage.getItem('ai_session_id')
+      if (!id) return
+      this.sessionId = id
+      const res = await getAiHistory(id)
+      if (this.sessionId === id && !this.messages.length) {
+        this.messages = res.data || []
       }
     },
     newChat() {
       this.sessionId = ''
       this.input = ''
-      this.messages = [
-        {
-          role: 'assistant',
-          content: '你好，我是智能助手，有什么问题可以问我。'
-        }
-      ]
+      this.messages = []
       localStorage.removeItem('ai_session_id')
     },
     scrollToBottom() {
@@ -138,7 +145,7 @@ export default {
       })
     },
     send() {
-      const content = this.input
+      const content = this.input.trim()
       if (!content || this.loading) {
         return
       }
@@ -307,170 +314,59 @@ export default {
 }
 </script>
 
-<style scoped>
-.ai-chat-container {
-  height: calc(100vh - 110px);
-  min-height: 480px;
-  padding: 20px;
-}
+<style scoped lang="scss">
+@import '~@/styles/variables';
 
-.ai-chat-panel {
-  height: 100%;
+.chat { display: flex; flex-direction: column; height: calc(100vh - 120px); height: calc(100dvh - 120px); min-height: 510px; }
+.chat-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 22px; }
+.suggestions, .message-list { flex: 1; overflow-y: auto; min-height: 0; padding: 12px 0 24px; }
+.suggestions {
+  text-align: center;
   display: flex;
   flex-direction: column;
-  background: #fff;
-  border: 1px solid #eef1f6;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.ai-chat-header {
-  display: flex;
   align-items: center;
-  padding: 18px 20px;
-  border-bottom: 1px solid #eef1f6;
-  background: #fafbfc;
+  > i { margin-top: auto; background: #e1f6f0; color: $brand; font-size: 32px; padding: 16px; border-radius: 20px; }
+  h2 { font-size: 23px; margin: 18px 0 24px; }
 }
-
-.ai-header-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: #2f54eb;
-  color: #fff;
-  font-size: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 12px;
-}
-
-.ai-chat-header h2 {
-  margin: 0 0 4px;
-  font-size: 18px;
-  color: #1f2d3d;
-}
-
-.ai-chat-header p {
-  margin: 0;
-  font-size: 13px;
-  color: #8a94a6;
-}
-
-.ai-header-actions {
-  margin-left: auto;
-}
-
-.message-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  background: #fff;
-}
-
-.message-row {
-  display: flex;
-  align-items: flex-start;
-  margin-bottom: 16px;
-}
-
-.message-row.user {
-  justify-content: flex-end;
-}
-
-.message-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #d9e4ff;
-  color: #2f54eb;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.message-row.user .message-avatar {
-  order: 2;
-  margin-left: 10px;
-  background: #2f54eb;
-  color: #fff;
-}
-
-.message-row.assistant .message-avatar {
-  margin-right: 10px;
-}
-
-.message-content {
-  max-width: 70%;
-  min-width: 0;
-}
-
-.message-row.user .message-content {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.message-content .message-bubble {
-  max-width: 100%;
-}
-
-.message-actions {
-  display: flex;
-  justify-content: flex-start;
-  margin-top: 6px;
-}
-
-.message-bubble {
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: #f3f5f9;
-  color: #1f2d3d;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.tool-steps {
+.questions {
   display: flex;
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  gap: 10px;
+  justify-content: center;
+  max-width: 770px;
+  margin-bottom: auto;
+  button {
+    display: flex; gap: 9px; align-items: center; padding: 13px 16px; cursor: pointer;
+    background: #fff; border: 1px solid $line; border-radius: 10px; color: #405963;
+    &:hover { color: $brand; border-color: #8dcac0; background: #f6fcfa; }
+    i { font-size: 18px; color: $brand; }
+  }
 }
-
-.tool-step {
-  display: inline-flex;
-  align-items: center;
-  background: #eef3ff;
-  color: #2f54eb;
-  border-radius: 4px;
-  padding: 3px 8px;
-  font-size: 12px;
-  margin: 0 6px 6px 0;
+.message-row, .composer { width: 100%; max-width: 930px; margin: 0 auto; }
+.message-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 22px; }
+.message-avatar { flex: none; width: 34px; line-height: 34px; border-radius: 11px; text-align: center; font-weight: 600; background: #dcf4ee; color: $brand; }
+.message-content { max-width: min(82%, 760px); }
+.message-bubble { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; background: $canvas; padding: 12px 16px; border-radius: 4px 14px 14px; }
+.user {
+  flex-direction: row-reverse;
+  .message-avatar { color: white; background: #174e51; }
+  .message-bubble { color: white; background: $brand; border-radius: 14px 4px 14px 14px; }
 }
-
-.tool-step i {
-  margin-right: 4px;
+.tool-step { color: $brand; font-size: 13px; padding-bottom: 6px; }
+.composer {
+  border: 1px solid #cfddde; border-radius: 15px; padding: 10px 14px 12px; box-shadow: 0 4px 20px #0e4f470a;
+  &:focus-within { border-color: $brand; }
+  ::v-deep .el-textarea__inner { padding: 5px; border: none; box-shadow: none; line-height: 1.6; font-size: 15px; }
 }
-
-.message-row.user .message-bubble {
-  background: #2f54eb;
-  color: #fff;
-}
-
-.chat-input-area {
-  display: flex;
-  align-items: center;
-  padding: 16px 20px;
-  border-top: 1px solid #eef1f6;
-  background: #fafbfc;
-}
-
-.chat-input-area .el-input {
-  margin-right: 10px;
-}
-
-.chat-input-area .el-button {
-  width: 90px;
+.send-bar { display: flex; align-items: center; justify-content: space-between; padding-left: 6px; color: $muted; font-size: 12px; }
+@media (max-width: 700px) {
+  .chat { height: calc(100vh - 96px); height: calc(100dvh - 96px); }
+  .chat-panel { padding: 12px; }
+  .suggestions > i { font-size: 24px; padding: 12px; }
+  .suggestions h2 { margin: 12px 0; font-size: 20px; }
+  .questions { gap: 7px; }
+  .questions button { padding: 9px 12px; font-size: 13px; }
+  .send-bar { justify-content: flex-end; }
+  .send-bar span { display: none; }
 }
 </style>

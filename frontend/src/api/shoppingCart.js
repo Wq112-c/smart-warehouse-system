@@ -4,12 +4,12 @@ export function getCart() {
   return request({ url: '/cart/list', method: 'get' })
 }
 
-export function addToCart(materialId, num, price) {
-  return request({ url: '/cart/add', method: 'post', data: { materialId, num, price }})
+export function addToCart(materialId, num) {
+  return request({ url: '/cart/add', method: 'post', data: { materialId, num }})
 }
 
-export function updateCartNum(cartId, num) {
-  return request({ url: '/cart/updateNum', method: 'post', data: { cartId, num }})
+export function updateCartNum(cartId, num, version) {
+  return request({ url: '/cart/updateNum', method: 'post', data: { cartId, num, version }})
 }
 
 export function removeCartItem(id) {

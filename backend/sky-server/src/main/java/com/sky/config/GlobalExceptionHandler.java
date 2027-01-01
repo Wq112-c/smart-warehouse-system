@@ -1,6 +1,7 @@
 package com.sky.config;
 
 
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotPermissionException;
 import com.sky.exception.BaseException;
@@ -11,7 +12,12 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.HandlerMapping;
+
+import javax.servlet.http.HttpServletRequest;
+import java.util.Arrays;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -71,8 +77,17 @@ public class GlobalExceptionHandler {
 
     // 兜底所有异常
     @ExceptionHandler(Exception.class)
-    public Result<?> allException(Exception e) {
+    public Result<?> allException(Exception e, HttpServletRequest request) {
         e.printStackTrace();
+        // 采购单接口的权限查询、业务 SQL 和事务异常均不得向客户端返回底层错误。
+        Object handler = request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE);
+        if (handler instanceof HandlerMethod) {
+            SaCheckPermission permission = ((HandlerMethod) handler).getMethodAnnotation(SaCheckPermission.class);
+            if (permission != null && Arrays.stream(permission.value()).anyMatch(key ->
+                    "purchase:query".equals(key) || "purchase:submitAudit".equals(key) || "purchase:audit".equals(key))) {
+                return Result.error("采购单操作失败，请稍后重试");
+            }
+        }
         return Result.error("服务器内部异常：" + e.getMessage());
     }
 }

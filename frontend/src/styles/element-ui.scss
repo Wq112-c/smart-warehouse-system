@@ -1,49 +1,82 @@
-// cover some element-ui styles
+// Use the project's existing Element theme source so popups mounted to body share the palette.
+$--color-primary: $brand;
+$--color-success: #168666;
+$--color-warning: #bd7109;
+$--color-danger: #cc4545;
+$--color-info: $muted;
+$--color-text-primary: $ink;
+$--color-text-regular: #415861;
+$--color-text-secondary: $muted;
+$--color-text-placeholder: #8a9ca5;
+$--border-color-base: #d7e1e4;
+$--border-color-light: $line;
+$--border-color-lighter: #eaf0f1;
+$--border-radius-base: 8px;
+$--button-padding-horizontal: 17px;
+$--font-path: '~element-ui/lib/theme-chalk/fonts';
+@import '~element-ui/packages/theme-chalk/src/index';
 
-.el-breadcrumb__inner,
-.el-breadcrumb__inner a {
-  font-weight: 400 !important;
-}
-
-.el-upload {
-  input[type="file"] {
-    display: none !important;
+.el-button { font-weight: 500; }
+.el-button--primary:not(.is-plain):not(.is-disabled):hover { background: #066f62; border-color: #066f62; }
+.el-button--text.danger-link, .danger-link { color: $--color-danger; }
+.el-button--text.danger-link:hover { color: #a92936; }
+.el-input__inner, .el-textarea__inner { border-radius: 8px; }
+.el-input__inner:focus, .el-textarea__inner:focus { box-shadow: 0 0 0 3px rgba($brand, .09); }
+.el-table {
+  color: #304752;
+  th > .cell, .cell { padding: 0 16px; word-break: normal; overflow-wrap: anywhere; }
+  td, th { padding: 14px 0; }
+  th, .is-group th { background: #f6f9fa; color: #566f79; font-weight: 600; font-size: 13px; }
+  th { padding: 12px 0; }
+  tr:hover > td, tr.hover-row > td { background-color: #f3faf8; }
+  .el-button--text { padding-top: 4px; padding-bottom: 4px; font-size: 13px; }
+  .el-table__empty-block { min-height: 160px; }
+  .el-table__empty-text { line-height: 1.6; padding: 22px 0; }
+  .el-table__empty-text::before {
+    display: block;
+    content: "\e75d";
+    font: 34px/1.6 element-icons;
+    color: #a7beba;
   }
 }
-
-.el-upload__input {
-  display: none;
+.el-tag { border-color: transparent; font-weight: 500; }
+.el-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px 2px;
 }
-
-
-// to fixed https://github.com/ElemeFE/element/issues/2461
+.data-panel > .el-pagination { padding: 16px 20px; }
+.el-pagination.is-background {
+  .btn-next, .btn-prev, .el-pager li { min-width: 30px; margin: 0 2px; border-radius: 6px; background-color: #f4f7f8; }
+}
+.el-dialog, .el-message-box, .el-dropdown-menu { border-radius: 14px; }
 .el-dialog {
+  max-width: calc(100% - 32px);
   transform: none;
-  left: 0;
-  position: relative;
-  margin: 0 auto;
+  box-shadow: 0 20px 80px rgba(7, 38, 46, .16);
+  margin: 0 auto 6vh;
+  &__header { padding: 20px 24px 16px; border-bottom: 1px solid $line; }
+  &__title { font-weight: 600; }
+  &__body { padding: 22px 24px; }
+  &__footer { padding: 16px 24px; border-top: 1px solid $line; }
+  &__footer > div, &__footer > span { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+  &__footer .el-button + .el-button { margin-left: 0; }
 }
-
-// refine element ui upload
-.upload-container {
-  .el-upload {
-    width: 100%;
-
-    .el-upload-dragger {
-      width: 100%;
-      height: 200px;
-    }
+.el-message, .el-message-box { min-width: 0; max-width: calc(100% - 32px); }
+.el-message { width: max-content; }
+.el-dropdown-menu { padding: 6px; }
+.el-dropdown-menu a { display: block; }
+.el-dropdown-menu__item { border-radius: 7px; }
+.el-form-item__label { font-weight: 500; }
+@media (max-width: 700px) {
+  .el-dialog { width: calc(100% - 24px) !important; max-width: none; margin-top: 5vh !important; }
+  .el-dialog__body, .el-dialog__header, .el-dialog__footer { padding: 16px; }
+  .el-table th > .cell, .el-table .cell { padding: 0 12px; }
+  .data-panel > .el-pagination { padding: 14px 10px; justify-content: center; }
+  .el-pagination .el-pagination__jump { margin-left: 0; }
+  .el-pagination.is-background {
+    .btn-next, .btn-prev, .el-pager li { min-width: 25px; padding: 0 2px; margin: 0 1px; }
   }
-}
-
-// dropdown
-.el-dropdown-menu {
-  a {
-    display: block
-  }
-}
-
-// to fix el-date-picker css style
-.el-range-separator {
-  box-sizing: content-box;
 }

@@ -5,89 +5,48 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sky.dto.SupplierDTO;
 import com.sky.entity.Supplier;
-import com.sky.mapper.SupplierMapper;
 import com.sky.result.Result;
 import com.sky.service.SupplierService;
 import com.sky.vo.SupplierVO;
-//import io.swagger.annotations.Api;
-//import io.swagger.annotations.ApiModelProperty;
-//import io.swagger.annotations.ApiOperation;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/admin/supplier")
-//@Api(tags = "供应商相关接口")
-@Slf4j
 public class SupplierController {
     @Autowired
-    private SupplierMapper supplierMapper;
-
-    @Autowired
     private SupplierService supplierService;
-    @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
 
-    private static final String SUPPLIER_ONE_KEY = "supplier:info:";
-    // 新增
     @SaCheckPermission("supplier:add")
     @PostMapping
-//    @SaCheckPermission("supplier:add")
-    public Result save(@RequestBody SupplierDTO supplierDTO){
+    public Result save(@RequestBody SupplierDTO supplierDTO) {
         supplierService.saveSupplier(supplierDTO);
-        // 新增 → 清空下拉列表缓存
-        supplierService.clearSupplierAllCache();
         return Result.success();
-    }
-    @PutMapping
-    @SaCheckPermission("supplier:update")
-//    @SaCheckPermission("supplier:edit")
-    public Result<String> update(@RequestBody SupplierDTO supplierDTO){
-        supplierService.update(supplierDTO);
-        // 修改：清下拉 + 这条详情缓存
-        supplierService.clearSupplierAllCache();
-        supplierService.clearSupplierInfoCache(supplierDTO.getId());
-        return Result.success();
-    }
-    @DeleteMapping
-    @SaCheckPermission("supplier:delete")
-//    @SaCheckPermission("supplier:delete")
-    public Result delete(@RequestParam("ids") List<Long> ids){
-        supplierService.delete(ids);
-        // 批量删除：清除下拉缓存
-        supplierService.clearSupplierAllCache();
-        // 循环删掉每一个被删除供应商的详情缓存
-        for (Long id : ids) {
-            supplierService.clearSupplierInfoCache(id);
-        }
-        return Result.success();
-    }
-    @GetMapping("/{id}")
-    @SaCheckPermission("supplier:query")
-//    @SaCheckPermission("supplier:query")
-    public Result<SupplierVO> getById(@PathVariable Long id) {
-        String key = SUPPLIER_ONE_KEY + id;
-        SupplierVO cacheVo = (SupplierVO) redisTemplate.opsForValue().get(key);
-        if (cacheVo != null) {
-            return Result.success(cacheVo);
-        }
-        Supplier supplier = supplierMapper.selectById(id);
-        if (supplier == null) {
-            return Result.error("供应商不存在");
-        }
-        SupplierVO vo = new SupplierVO();
-        BeanUtils.copyProperties(supplier, vo);
-        redisTemplate.opsForValue().set(key, vo, 600, TimeUnit.SECONDS);
-        return Result.success(vo);
     }
 
-    // 分页查询接口
+    @PutMapping
+    @SaCheckPermission("supplier:update")
+    public Result<String> update(@RequestBody SupplierDTO supplierDTO) {
+        supplierService.update(supplierDTO);
+        return Result.success();
+    }
+
+    @DeleteMapping
+    @SaCheckPermission("supplier:delete")
+    public Result delete(@RequestParam("ids") List<Long> ids) {
+        supplierService.delete(ids);
+        return Result.success();
+    }
+
+    @GetMapping("/{id}")
+    @SaCheckPermission("supplier:query")
+    public Result<SupplierVO> getById(@PathVariable Long id) {
+        SupplierVO vo = supplierService.getById(id);
+        return vo == null ? Result.error("供应商不存在") : Result.success(vo);
+    }
+
     @GetMapping("/page")
     @SaCheckPermission("supplier:query")
 //    @SaCheckPermission("supplier:query")

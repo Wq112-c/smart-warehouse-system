@@ -9,14 +9,29 @@
 <!--        values (#{status}, #{supplierId}, #{purchaseTime}, #{totalAmount}, #{remark}, #{createUser}, #{createTime})-->
 <!--    </insert>-->
 
-    <update id="update">
-        update purchase
-        set status = #{status}
-        where id = #{id}
-    </update>
-    <select id="getById" resultType="com.sky.entity.Purchase">
-        select * from purchase where id = #{id}
+    <!-- 范围只来自当前会话。查询和提交共用创建人条件。 -->
+    <sql id="visiblePurchase">
+        id = #{id}
+        <if test="!admin">
+            AND create_user = #{userId}
+        </if>
+    </sql>
+
+    <select id="findVisible" resultType="com.sky.entity.Purchase">
+        SELECT id, supplier_id, total_amount, status, remark, create_time, create_user
+        FROM purchase WHERE <include refid="visiblePurchase"/>
     </select>
+
+    <update id="resubmitRejected">
+        UPDATE purchase SET status = 0
+        WHERE <include refid="visiblePurchase"/> AND status = 2
+    </update>
+
+    <update id="auditPending">
+        UPDATE purchase SET status = #{auditStatus}
+        WHERE id = #{id} AND status = 0 AND #{auditStatus} IN (1, 2)
+    </update>
+
     <!-- 每张采购单只参与一次金额汇总，商品件数按明细合计。 -->
     <select id="statistics" resultType="com.sky.vo.PurchaseStatisticsVO">
         SELECT COUNT(*) AS orderCount,

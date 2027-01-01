@@ -12,5 +12,6 @@ public class CartVO {
     private String spec;
     private String unit;
     private Integer num;
+    private Integer version;
     private BigDecimal price;
 }

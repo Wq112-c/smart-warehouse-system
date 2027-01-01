@@ -14,6 +14,7 @@ public class ShoppingCart {
     private Long userId;
     private Long materialId;
     private Integer num;
+    private Integer version;
     private BigDecimal price;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

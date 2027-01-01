@@ -27,7 +27,7 @@ export const constantRoutes = [
       path: 'dashboard',
       name: 'Dashboard',
       component: () => import('@/views/dashboard/index'),
-      meta: { portal: 'admin', title: '首页', icon: 'dashboard' }
+      meta: { portal: 'admin', title: '仓储概览', icon: 'el-icon-odometer' }
     }]
   },
   {
@@ -35,7 +35,7 @@ export const constantRoutes = [
     component: Layout,
     redirect: '/client/home',
     children: [
-      { path: 'home', name: 'ClientHome', component: () => import('@/views/client/index'), meta: { portal: 'client', title: '采购工作台', icon: 'dashboard' }},
+      { path: 'home', name: 'ClientHome', component: () => import('@/views/client/index'), meta: { portal: 'client', title: '采购工作台', icon: 'el-icon-odometer' }},
       { path: 'shop', name: 'ClientShop', component: () => import('@/views/supplier/index'), meta: { portal: 'client', permission: 'supplier:query', title: '供应商选购', icon: 'el-icon-shopping-cart-2' }},
       { path: 'orders', name: 'ClientOrders', component: () => import('@/views/order/index'), meta: { portal: 'client', permission: 'userorder:query', title: '我的订单', icon: 'el-icon-document' }},
       { path: 'materials', name: 'ClientMaterials', component: () => import('@/views/material/index'), meta: { portal: 'client', permission: 'logistics:query', title: '物料目录', icon: 'el-icon-box' }}
@@ -79,7 +79,7 @@ export const constantRoutes = [
         path: 'index',
         name: 'Supplier',
         component: () => import('@/views/supplier/index'),
-        meta: { permission: 'supplier:query', portal: 'admin', title: '供应商管理', icon: 'table' }
+        meta: { permission: 'supplier:query', portal: 'admin', title: '供应商管理', icon: 'el-icon-office-building' }
       }
     ]
   },
@@ -121,7 +121,7 @@ export const constantRoutes = [
         path: 'index',
         name: 'Material',
         component: () => import('@/views/material/index.vue'),
-        meta: { permission: 'logistics:query', portal: 'admin', title: '物料管理', icon: 'el-icon-s-tools' }
+        meta: { permission: 'logistics:query', portal: 'admin', title: '物料管理', icon: 'el-icon-collection' }
       }
     ]
   },

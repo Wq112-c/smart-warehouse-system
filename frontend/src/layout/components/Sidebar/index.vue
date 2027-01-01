@@ -1,62 +1,41 @@
 <template>
-  <div :class="{'has-logo':showLogo}">
-    <logo v-if="showLogo" :collapse="isCollapse" />
+  <nav aria-label="主导航">
+    <logo v-if="$store.state.settings.sidebarLogo" :collapse="isCollapse" />
     <el-scrollbar wrap-class="scrollbar-wrapper">
-      <el-menu
-        :default-active="activeMenu"
-        :collapse="isCollapse"
-        :background-color="variables.menuBg"
-        :text-color="variables.menuText"
-        :unique-opened="false"
-        :active-text-color="variables.menuActiveText"
-        :collapse-transition="false"
-        mode="vertical"
-      >
-        <sidebar-item v-for="route in routes" :key="route.path" :item="route" :base-path="route.path" />
+      <el-menu :default-active="$route.meta.activeMenu || $route.path" :collapse="isCollapse" :collapse-transition="false">
+        <template v-for="group in groups">
+          <li :key="group.title" class="menu-section" role="presentation"><span v-if="!isCollapse">{{ group.title }}</span></li>
+          <sidebar-item v-for="route in group.routes" :key="route.path" :item="route" :base-path="route.path" />
+        </template>
       </el-menu>
     </el-scrollbar>
-  </div>
+  </nav>
 </template>
 
 <script>
-import { mapGetters } from 'vuex'
 import { allowed } from '@/utils/access'
 import Logo from './Logo'
 import SidebarItem from './SidebarItem'
-import variables from '@/styles/variables.scss'
 
 export default {
   components: { SidebarItem, Logo },
   computed: {
-    ...mapGetters([
-      'sidebar'
-    ]),
-    routes() {
-      const menu = []
+    isCollapse() {
+      return !this.$store.getters.sidebar.opened && this.$store.getters.device !== 'mobile'
+    },
+    groups() {
+      const workspace = { title: '工作空间', routes: [] }
+      const tools = { title: '个人与工具', routes: [] }
       this.$router.options.routes.forEach(route => {
         if (route.hidden) return
         route.children.filter(child => allowed(child.meta, this.$store.getters.permissions))
-          .forEach(child => menu.push({ path: (route.path === '/' ? '' : route.path) + '/' + child.path, children: [{ ...child, path: '' }] }))
+          .forEach(child => {
+            const group = child.meta.portal ? workspace : tools
+            const path = (route.path === '/' ? '' : route.path) + '/' + child.path
+            group.routes.push({ path, children: [{ ...child, path: '' }] })
+          })
       })
-      return menu
-    },
-    activeMenu() {
-      const route = this.$route
-      const { meta, path } = route
-      // if set path, the sidebar will highlight the path you set
-      if (meta.activeMenu) {
-        return meta.activeMenu
-      }
-      return path
-    },
-    showLogo() {
-      return this.$store.state.settings.sidebarLogo
-    },
-    variables() {
-      return variables
-    },
-    isCollapse() {
-      return !this.sidebar.opened
+      return [workspace, tools].filter(group => group.routes.length)
     }
   }
 }

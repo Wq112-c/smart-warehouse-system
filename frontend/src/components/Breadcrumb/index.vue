@@ -32,8 +32,10 @@ export default {
       let matched = this.$route.matched.filter(item => item.meta && item.meta.title)
       const first = matched[0]
 
-      if (!this.isDashboard(first)) {
-        matched = [{ path: '/dashboard', meta: { title: 'Dashboard' }}].concat(matched)
+      if (!this.isDashboard(first) && (!first || first.name !== 'ClientHome')) {
+        const client = this.$store && !this.$store.getters.management
+        const home = client ? '/client/home' : '/dashboard'
+        matched = [{ path: home, meta: { title: client ? '采购工作台' : '仓储概览' }}].concat(matched)
       }
 
       this.levelList = matched.filter(item => item.meta && item.meta.title && item.meta.breadcrumb !== false)
@@ -67,11 +69,19 @@ export default {
 .app-breadcrumb.el-breadcrumb {
   display: inline-block;
   font-size: 14px;
-  line-height: 50px;
-  margin-left: 8px;
+  line-height: 24px;
+  margin-left: 14px;
+  padding-left: 19px;
+  border-left: 1px solid #e1e8ea;
+  @media (max-width: 650px) {
+    border: 0;
+    padding: 0;
+    margin-left: 6px;
+    .el-breadcrumb__item:not(:last-child) { display: none; }
+  }
 
   .no-redirect {
-    color: #97a8be;
+    color: #415861;
     cursor: text;
   }
 }

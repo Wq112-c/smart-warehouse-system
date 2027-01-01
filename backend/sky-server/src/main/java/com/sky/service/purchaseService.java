@@ -7,4 +7,6 @@ public interface purchaseService {
     void submitAudit(PurchaseDTO purchaseDTO);
 
     PurchaseVO getDetail(Long id);
+
+    void audit(Long id, Integer auditStatus);
 }

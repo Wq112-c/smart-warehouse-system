@@ -1,73 +1,84 @@
 package com.sky.service.impl;
 
-import com.sky.cache.HomeStatisticsCache;
 import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.sky.cache.CatalogCache;
 import com.sky.dto.MaterialDTO;
 import com.sky.dto.UpdateMaterialDTO;
 import com.sky.entity.Material;
+import com.sky.exception.BaseException;
+import com.sky.mapper.CacheInvalidationMapper.Scope;
 import com.sky.mapper.MaterialMapper;
 import com.sky.service.MaterialService;
-import lombok.extern.slf4j.Slf4j;
+import com.sky.vo.MaterialVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import java.time.LocalDateTime;
-import java.util.Set;
+import java.util.Collection;
+import java.util.stream.Collectors;
 
 @Service
-@Slf4j
-public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, Material>
-        implements MaterialService {
+public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, Material> implements MaterialService {
     @Autowired
-    private HomeStatisticsCache homeStatisticsCache;
+    private CatalogCache cache;
 
-    @Autowired
-    private MaterialMapper materialMapper;
-    @Autowired
-    private RedisTemplate<String,Object> redisTemplate;
     @Override
-    public void saveLogistics(MaterialDTO materialDTO) {//新增
-        Material material=new Material();
+    public IPage<MaterialVO> pageMaterials(Long pageNum, Long pageSize, String keyword) {
+        String filter = keyword == null ? "" : keyword;
+        String suffix = "page:" + pageNum + ":" + pageSize + ":" + filter;
+        return cache.getOrLoad(Scope.MATERIAL, suffix, 300, new TypeReference<Page<MaterialVO>>() {}, () -> {
+            LambdaQueryWrapper<Material> wrapper = Wrappers.lambdaQuery();
+            if (!filter.isEmpty()) wrapper.like(Material::getMaterialName, filter);
+            Page<Material> page = baseMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+            Page<MaterialVO> result = new Page<>(pageNum, pageSize, page.getTotal());
+            result.setRecords(page.getRecords().stream().map(material -> {
+                MaterialVO vo = new MaterialVO();
+                BeanUtils.copyProperties(material, vo);
+                return vo;
+            }).collect(Collectors.toList()));
+            return result;
+        });
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveLogistics(MaterialDTO materialDTO) {
+        Material material = new Material();
         BeanUtils.copyProperties(materialDTO, material);
-        material.setCreateTime(LocalDateTime.now());
-        material.setUpdateTime(LocalDateTime.now());
-        material.setCreateUser(Long.valueOf(StpUtil.getLoginIdAsLong()));
-        material.setUpdateUser(Long.valueOf(StpUtil.getLoginIdAsLong()));
-
-        materialMapper.insert(material);
-
-        // 删除首页统计缓存
-        homeStatisticsCache.invalidate();
-// 删除全部物料分页缓存（包含所有keyword的）
-        Set<String> keys = redisTemplate.keys("material:page:*");
-        if(keys != null && !keys.isEmpty()){
-            redisTemplate.delete(keys);
-        }
+        LocalDateTime now = LocalDateTime.now();
+        long userId = StpUtil.getLoginIdAsLong();
+        material.setCreateTime(now);
+        material.setUpdateTime(now);
+        material.setCreateUser(userId);
+        material.setUpdateUser(userId);
+        if (baseMapper.insert(material) != 1) throw new BaseException("新增物料失败");
+        cache.invalidate(Scope.MATERIAL);
     }
-
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void update(UpdateMaterialDTO updateMaterialDTO) {
-        Material Material=new Material();
-        BeanUtils.copyProperties(updateMaterialDTO,Material);
-
-        Material.setUpdateTime(LocalDateTime.now());
-        Material.setUpdateUser(Long.valueOf(StpUtil.getLoginIdAsLong()));
-
-        materialMapper.updateById(Material);
-        // 删除首页统计缓存
-        homeStatisticsCache.invalidate();
-// 删除全部物料分页缓存（包含所有keyword的）
-        Set<String> keys = redisTemplate.keys("material:page:*");
-        if(keys != null && !keys.isEmpty()){
-            redisTemplate.delete(keys);
-        }
+        Material material = new Material();
+        BeanUtils.copyProperties(updateMaterialDTO, material);
+        material.setUpdateTime(LocalDateTime.now());
+        material.setUpdateUser(StpUtil.getLoginIdAsLong());
+        if (baseMapper.updateById(material) != 1) throw new BaseException("物料不存在或更新失败");
+        cache.invalidate(Scope.MATERIAL);
     }
 
-
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeByIds(Collection<?> ids) {
+        if (ids == null || ids.isEmpty() || baseMapper.deleteBatchIds(ids) == 0) return false;
+        cache.invalidate(Scope.MATERIAL);
+        return true;
+    }
 }

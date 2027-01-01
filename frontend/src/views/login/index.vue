@@ -1,55 +1,53 @@
 <template>
-  <div class="auth-page">
-    <div class="auth-card">
-      <div class="auth-header">
-        <div class="brand">仓</div>
-        <h1>仓储管理系统</h1>
-        <p>请登录后继续操作</p>
-      </div>
+  <auth-layout title="欢迎回来" description="使用手机号登录云栈仓储">
+    <el-form ref="loginForm" label-position="top" :model="loginForm" :rules="loginRules">
+      <el-form-item prop="phone" label="手机号码">
+        <el-input
+          id="phone"
+          v-model.trim="loginForm.phone"
+          prefix-icon="el-icon-mobile-phone"
+          type="tel"
+          maxlength="11"
+          autocomplete="username"
+          placeholder="手机号"
+          clearable
+        />
+      </el-form-item>
 
-      <el-form ref="loginForm" :model="loginForm" :rules="loginRules">
-        <el-form-item prop="phone">
-          <el-input
-            v-model.trim="loginForm.phone"
-            prefix-icon="el-icon-mobile-phone"
-            type="tel"
-            maxlength="11"
-            autocomplete="username"
-            placeholder="手机号"
-            clearable
-          />
-        </el-form-item>
+      <el-form-item prop="password" label="密码">
+        <el-input
+          id="password"
+          v-model="loginForm.password"
+          prefix-icon="el-icon-lock"
+          type="password"
+          autocomplete="current-password"
+          placeholder="密码"
+          show-password
+          @keyup.enter.native="handleLogin"
+        />
+      </el-form-item>
 
-        <el-form-item prop="password">
-          <el-input
-            v-model="loginForm.password"
-            prefix-icon="el-icon-lock"
-            type="password"
-            placeholder="密码"
-            show-password
-            @keyup.enter.native="handleLogin"
-          />
-        </el-form-item>
+      <el-button
+        class="submit-btn"
+        type="primary"
+        :loading="loading"
+        @click="handleLogin"
+      >登录</el-button>
+    </el-form>
 
-        <el-button
-          class="submit-btn"
-          type="primary"
-          :loading="loading"
-          @click="handleLogin"
-        >登 录</el-button>
-      </el-form>
-
-      <div class="auth-footer">
-        <span>还没有账号？</span>
-        <router-link to="/register">立即注册</router-link>
-      </div>
+    <div class="auth-footer">
+      <span>还没有账号？</span>
+      <router-link to="/register">立即注册</router-link>
     </div>
-  </div>
+  </auth-layout>
 </template>
 
 <script>
+import AuthLayout from '@/components/AuthLayout'
+
 export default {
   name: 'Login',
+  components: { AuthLayout },
   data() {
     return {
       loginForm: {
@@ -77,6 +75,7 @@ export default {
   },
   methods: {
     handleLogin() {
+      if (this.loading) return
       this.$refs.loginForm.validate(valid => {
         if (!valid) {
           return

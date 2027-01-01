@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.sky.constant.StatusConstant;
 import com.sky.entity.Material;
 import com.sky.entity.ShoppingCart;
 import com.sky.exception.BaseException;
@@ -13,11 +14,12 @@ import com.sky.mapper.ShoppingCartMapper;
 import com.sky.service.ShoppingCartService;
 import com.sky.vo.CartVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.sql.SQLException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -38,48 +40,50 @@ public class ShoppingCartServiceImpl extends ServiceImpl<ShoppingCartMapper, Sho
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void addCart(Long materialId, Integer num, BigDecimal price) {
+    public void addCart(Long materialId, Integer num, BigDecimal ignoredPrice) {
         checkQuantity(num);
-        if (materialId == null || materialMapper.selectById(materialId) == null) {
+        long userId = StpUtil.getLoginIdAsLong();
+        if (materialId == null || materialId <= 0) {
             throw new BaseException("购物车物料不存在");
         }
-        Long userId = Long.valueOf(StpUtil.getLoginIdAsLong());
-        LambdaQueryWrapper<ShoppingCart> wrapper = Wrappers.lambdaQuery();
-        wrapper.eq(ShoppingCart::getUserId, userId)
-                .eq(ShoppingCart::getMaterialId, materialId);
-        ShoppingCart cart = this.getOne(wrapper);
-        if (cart != null) {
-            checkQuantity(cart.getNum());
-            if (num > Integer.MAX_VALUE - cart.getNum()) {
-                throw new BaseException("购物车数量超出范围");
+        try {
+            if (baseMapper.increment(userId, materialId, num, StatusConstant.ENABLE) == 0) {
+                // 只在未写入时查询具体原因，绝不使用这次查询的结果重试写入。
+                Material material = materialMapper.selectById(materialId);
+                if (material == null) {
+                    throw new BaseException("购物车物料不存在");
+                }
+                if (!StatusConstant.ENABLE.equals(material.getStatus())) {
+                    throw new BaseException("物料已停用或状态异常");
+                }
+                if (material.getUnitPrice() == null || material.getUnitPrice().signum() < 0) {
+                    throw new BaseException("物料单价无效");
+                }
+                throw new BaseException("物料信息已变化，请刷新后重试");
             }
-            cart.setNum(cart.getNum() + num);
-            cart.setUpdateTime(LocalDateTime.now());
-            this.updateById(cart);
-        } else {
-            ShoppingCart newCart = new ShoppingCart();
-            newCart.setUserId(userId);
-            newCart.setMaterialId(materialId);
-            newCart.setNum(num);
-            newCart.setPrice(price);
-            newCart.setCreateTime(LocalDateTime.now());
-            newCart.setUpdateTime(LocalDateTime.now());
-            this.save(newCart);
+        } catch (DataAccessException ex) {
+            Throwable cause = ex.getMostSpecificCause();
+            if (cause instanceof SQLException && ((SQLException) cause).getErrorCode() == 3819
+                    && cause.getMessage().contains("chk_cart_num_positive")) {
+                throw new BaseException("购物车数量超出上限（2147483647）");
+            }
+            throw ex;
         }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateNum(Long cartId, Integer num) {
+    public int updateNum(Long cartId, Integer num, Integer version) {
         checkQuantity(num);
-        Long userId = Long.valueOf(StpUtil.getLoginIdAsLong());
-        ShoppingCart cart = this.getById(cartId);
-        if (cart == null || !cart.getUserId().equals(userId)) {
-            throw new RuntimeException("无权限");
+        if (cartId == null || cartId <= 0 || version == null || version < 0 || version == Integer.MAX_VALUE) {
+            throw new BaseException("购物车标识或版本无效，请刷新购物车");
         }
-        cart.setNum(num);
-        cart.setUpdateTime(LocalDateTime.now());
-        this.updateById(cart);
+        long userId = StpUtil.getLoginIdAsLong();
+        if (baseMapper.updateNumIfCurrent(cartId, userId, num, version, StatusConstant.ENABLE) != 1) {
+            // 不暴露其他用户的购物车是否存在，也不自动重试旧的绝对数量。
+            throw new BaseException("购物车已变化或物料不可用，请刷新购物车后重试");
+        }
+        return version + 1;
     }
 
     @Override
@@ -120,9 +124,10 @@ public class ShoppingCartServiceImpl extends ServiceImpl<ShoppingCartMapper, Sho
             vo.setId(cart.getId());
             vo.setMaterialId(cart.getMaterialId());
             vo.setNum(cart.getNum());
-            vo.setPrice(cart.getPrice());
+            vo.setVersion(cart.getVersion());
             Material mat = matMap.get(cart.getMaterialId());
             if (mat != null) {
+                vo.setPrice(mat.getUnitPrice());
                 vo.setMaterialName(mat.getMaterialName());
                 vo.setSpec(mat.getSpec());
                 vo.setUnit(mat.getUnit());

@@ -1,6 +1,6 @@
 module.exports = {
 
-  title: '仓储管理系统',
+  title: '云栈仓储管理系统',
 
   /**
    * @type {boolean} true | false

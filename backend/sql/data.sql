@@ -24,7 +24,7 @@ seed: BEGIN
         OR EXISTS (SELECT 1 FROM user_orders) OR EXISTS (SELECT 1 FROM user_order_detail)
         OR EXISTS (SELECT 1 FROM purchase) OR EXISTS (SELECT 1 FROM purchase_detail)
         OR EXISTS (SELECT 1 FROM stock) OR EXISTS (SELECT 1 FROM stock_record)
-        OR EXISTS (SELECT 1 FROM ai_chat_log) THEN
+        OR EXISTS (SELECT 1 FROM user_order_request) OR EXISTS (SELECT 1 FROM ai_chat_log) THEN
         ROLLBACK;
         SELECT 'Skipped: demo data requires an empty database. No rows changed.' AS result;
         LEAVE seed;

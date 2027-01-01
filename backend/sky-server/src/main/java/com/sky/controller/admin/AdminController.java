@@ -1,31 +1,23 @@
 package com.sky.controller.admin;
 
-import com.sky.cache.HomeStatisticsCache;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.stp.StpUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sky.exception.BaseException;
 import com.sky.entity.UserOrderDetail;
 import com.sky.entity.UserOrders;
-import com.sky.mapper.PurchaseMapper;
-import com.sky.constant.StatusConstant;
-import com.sky.entity.Purchase;
 import com.sky.result.Result;
 //import io.swagger.annotations.Api;
 //import io.swagger.annotations.ApiOperation;
 import com.sky.service.*;
-import com.sky.vo.UserOrderVO;
+import com.sky.vo.OrderSummaryVO;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/admin/admin")
@@ -33,11 +25,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class AdminController {
     @Autowired
-    private HomeStatisticsCache homeStatisticsCache;
-
-
-    @Autowired
-    private PurchaseMapper purchaseMapper;
+    private purchaseService purchaseService;
 
     @Autowired
     private UserOrdersService userOrdersService;
@@ -82,23 +70,9 @@ public class AdminController {
 
     @SaCheckPermission("purchase:audit")
     @PutMapping("/audit")
-//    @ApiOperation("采购单审核")
-    public Result audit(Long id, Integer auditStatus) {//传入的参数不写注解默认是RequestParam
-        Purchase oldPurchase = purchaseMapper.selectById(id);
-        if(oldPurchase == null){
-            return Result.error("采购单不存在");
-        }
-        Purchase purchase = new Purchase();
-        purchase.setId(id);
-        if(auditStatus == 1){
-            //审核通过
-            purchase.setStatus(StatusConstant.PURCHASE_AUDIT_PASS);
-        }else {
-            //驳回
-            purchase.setStatus(StatusConstant.PURCHASE_AUDIT_REJECT);
-        }
-        purchaseMapper.update(purchase);
-        homeStatisticsCache.invalidate();
+    public Result<Void> audit(@RequestParam(value = "id", required = false) Long id,
+                              @RequestParam(value = "auditStatus", required = false) Integer auditStatus) {
+        purchaseService.audit(id, auditStatus);
         return Result.success();
     }
 
@@ -137,35 +111,9 @@ public class AdminController {
 
     @SaCheckPermission("userorder:query")
     @GetMapping("/list")
-    public Result<Page<UserOrderVO>> orderList(
+    public Result<Page<OrderSummaryVO>> orderList(
             @RequestParam(defaultValue = "1") Long page,
-            @RequestParam(defaultValue = "10") Long pageSize
-    ){
-        Long loginId = StpUtil.getLoginIdAsLong();
-        Page<UserOrders> pageObj = new Page<>(page,pageSize);
-        LambdaQueryWrapper<UserOrders> wrapper = Wrappers.lambdaQuery();
-        //管理员看全部，普通用户只看自己订单
-        if(!StpUtil.hasPermission("order:listAll")){
-            wrapper.eq(UserOrders::getUserId,loginId);
-        }
-        wrapper.orderByDesc(UserOrders::getCreateTime);
-        Page<UserOrders> orderPage = userOrdersService.page(pageObj,wrapper);
-
-        List<UserOrderVO> voList = orderPage.getRecords().stream().map(order->{
-            UserOrderVO vo = new UserOrderVO();
-            BeanUtils.copyProperties(order,vo);
-            List<UserOrderDetail> detailList = userOrderDetailService.list(
-                    Wrappers.<UserOrderDetail>lambdaQuery().eq(UserOrderDetail::getOrderId,order.getId())
-            );
-            vo.setItemList(detailList);
-            return vo;
-        }).collect(Collectors.toList());
-
-        Page<UserOrderVO> voPage = new Page<>();
-        BeanUtils.copyProperties(orderPage,voPage);
-        voPage.setRecords(voList);
-        return Result.success(voPage);
+            @RequestParam(defaultValue = "10") Long pageSize) {
+        return Result.success(userOrdersService.listOrders(page, pageSize));
     }
-
-
 }

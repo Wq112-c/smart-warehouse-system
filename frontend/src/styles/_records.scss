@@ -1,0 +1,64 @@
+// Business tables become compact records on narrow screens. Keep Element's
+// own checkbox column and body intact so selection and quantity controls work.
+@media (max-width: 700px) {
+  .record-list.el-table {
+    .el-table__header-wrapper, colgroup { display: none; }
+    .el-table__header, .el-table__body, tbody, thead {
+      display: block;
+      width: 100% !important;
+    }
+    &.with-selection {
+      .el-table__header-wrapper { display: block; }
+      thead tr { display: flex; background: #f6f9fa; }
+      th { display: none; }
+      th.el-table-column--selection {
+        display: flex;
+        align-items: center;
+        border: 0;
+        padding: 10px 14px;
+        &::after { content: '全选'; padding-left: 8px; }
+      }
+    }
+    .el-table__row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      padding: 14px 16px;
+      border-top: 1px solid #e6edef;
+      font-size: 13px;
+      &:first-child { border-top: 0; }
+    }
+    td, th {
+      .cell { padding: 0; width: auto !important; white-space: normal; }
+    }
+    td {
+      display: flex;
+      align-items: center;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+      max-width: 100%;
+      &.is-hidden, &.field-index { display: none; }
+      &.field-title { flex: 1 1 65%; color: #193b40; font-size: 14px; font-weight: 600; }
+      &.field-actions { flex: 1 0 100%; justify-content: flex-end; padding-top: 3px; }
+      &.field-actions .el-button + .el-button { margin-left: 16px; }
+      &.field-address, &.field-time, &.field-note { flex-basis: 100%; }
+      &.field-id, &.field-contact, &.field-time, &.field-spec, &.field-note, &.field-address { color: #677c85; }
+      &::before { margin-right: 5px; color: #677c85; white-space: nowrap; font-size: 12px; }
+    }
+    $labels: (
+      id: '物料 ID', qty: '库存', warn: '安全库存', unit: '单位', number: '数量',
+      price: '单价 ¥', amount: '小计 ¥', note: '备注', before: '库存变化', record: '记录 ID'
+    );
+    @each $key, $label in $labels {
+      td.field-#{$key}::before { content: $label; }
+    }
+  }
+  .el-dialog .record-list.el-table {
+    .el-table__row { padding: 12px 2px; gap: 7px 12px; }
+    td.field-actions { flex: 1 0 auto; }
+    td.field-number { flex: 1 0 100%; }
+  }
+  .el-dialog .el-dialog__footer .el-button { padding: 10px 12px; }
+}

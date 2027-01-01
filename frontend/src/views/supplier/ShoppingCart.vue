@@ -17,22 +17,22 @@
     <el-table
       v-if="visible"
       v-loading="busy"
+      class="record-list with-selection"
       :data="items"
       max-height="400"
-      border
       empty-text="购物车为空，请在供应商列表中选择物料加入"
       @selection-change="selected = $event"
     >
       <el-table-column type="selection" width="46" />
-      <el-table-column label="物料名称" min-width="130">
+      <el-table-column class-name="field-title" label="物料名称" min-width="130">
         <template slot-scope="{ row }">
           {{ row.materialName || '物料已失效，请移除' }}
         </template>
       </el-table-column>
-      <el-table-column label="规格" prop="spec" min-width="90" />
-      <el-table-column label="单位" prop="unit" width="60" />
-      <el-table-column label="单价（元）" prop="price" align="right" width="104" />
-      <el-table-column label="采购数量" width="150" align="center">
+      <el-table-column class-name="field-spec" label="规格" prop="spec" min-width="90" />
+      <el-table-column class-name="field-unit" label="单位" prop="unit" width="72" />
+      <el-table-column class-name="field-price" label="单价（元）" prop="price" align="right" width="118" />
+      <el-table-column class-name="field-number" label="采购数量" width="168" align="center">
         <template slot-scope="{ row }">
           <el-input-number
             v-model="row.num"
@@ -45,10 +45,10 @@
           />
         </template>
       </el-table-column>
-      <el-table-column label="小计（元）" align="right" min-width="106">
+      <el-table-column class-name="field-amount" label="小计（元）" align="right" min-width="118">
         <template slot-scope="{ row }">{{ (subtotal(row) / 100).toFixed(2) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="68" align="center">
+      <el-table-column class-name="field-actions" label="操作" width="82" align="center">
         <template slot-scope="{ row }">
           <el-button type="text" class="remove" :disabled="busy" @click="remove(row)">移除</el-button>
         </template>
@@ -65,7 +65,7 @@
 
 <script>
 import { getCart, updateCartNum, removeCartItem, removeCartItems } from '@/api/shoppingCart'
-import { createOrder } from '@/api/order'
+import { submitOrder } from './orderIntent'
 
 export default {
   name: 'ShoppingCart',
@@ -100,13 +100,17 @@ export default {
       this.visible = true
       this.busy = true
       try {
-        const res = await getCart()
-        this.items = res.data || []
+        await this.loadItems()
       } catch (err) {
         this.visible = false
       } finally {
         this.busy = false
       }
+    },
+    async loadItems() {
+      const res = await getCart()
+      this.selected = []
+      this.items = res.data || []
     },
     async changeNum(row, num, previous) {
       if (this.busy || !Number.isInteger(num) || num < 1 || num > 9999) {
@@ -116,9 +120,22 @@ export default {
       }
       this.busy = true
       try {
-        await updateCartNum(row.id, num)
+        const version = row.version
+        if (!Number.isInteger(version) || version < 0) throw new Error('购物车版本无效')
+        const res = await updateCartNum(row.id, num, version)
+        // 丢失响应版本时重新读库，不能猜测下一个版本或重放旧数量。
+        if (res.data !== version + 1) throw new Error('购物车版本未同步')
+        this.$set(row, 'version', res.data)
       } catch (err) {
+        // 冲突或网络超时都不能重放旧数量。请求拦截器已提示错误，重新读取并清空旧勾选。
         this.$set(row, 'num', previous)
+        try {
+          await this.loadItems()
+          this.$message.info('购物车已刷新，请核对最新数量并重新勾选')
+        } catch (_) {
+          this.visible = false
+          this.$message.warning('未能刷新购物车，请重新打开后再修改')
+        }
       } finally {
         this.busy = false
       }
@@ -148,29 +165,26 @@ export default {
       }
     },
     async checkout() {
-      if (!this.allowOrder || this.busy || !this.supplierId || !this.selected.length) return
+      if (!this.visible || !this.allowOrder || this.busy || !this.supplierId || !this.selected.length) return
       if (this.selected.some(row => !row.materialName || !Number.isInteger(row.num) || row.num < 1 || row.num > 9999)) {
         return this.$message.warning('请确认物料有效，数量在 1 到 9999 之间')
       }
-      const ids = this.selected.map(row => row.id)
       const goodsList = this.selected.map(row => ({
+        cartId: row.id,
         goodsId: row.materialId,
         num: row.num,
         price: row.price
       }))
       this.busy = true
       try {
-        const order = await createOrder({ supplierId: this.supplierId, remark: '购物车采购', goodsList })
-        // 订单已经落库，清理购物车失败也要继续支付，避免重复下单。
-        try {
-          await removeCartItems(ids)
-        } catch (err) {
-          this.$message.warning('订单已创建，购物车清理失败，请手动移除已购项，勿重复下单')
-        }
+        // 勾选行由创建订单事务按归属、物料和数量清理，重试时不再另发删除请求。
+        const order = await submitOrder({ supplierId: this.supplierId, remark: '购物车采购', goodsList }, this.$confirm)
+        if (!order) return
         this.visible = false
         this.$emit('ordered', order.data)
       } catch (err) {
-        // 下单失败时保留勾选和购物车数据。
+        // 即使服务器已清理购物车，也可用原请求取回订单编号。
+        this.$emit('unconfirmed')
       } finally {
         this.busy = false
       }
@@ -179,7 +193,9 @@ export default {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@import '~@/styles/variables';
+
 .cart-tools {
   display: flex;
   align-items: center;
@@ -187,19 +203,22 @@ export default {
   gap: 12px;
 }
 .cart-header {
-  margin-bottom: 16px;
-}
-.cart-tools span {
-  color: #606266;
-  font-size: 14px;
+  margin-bottom: 18px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #f3f8f8;
+  label { font-weight: 600; color: $ink; }
+  span { font-size: 13px; color: $muted; line-height: 1.6; }
 }
 .summary {
   margin-left: auto;
+  color: $muted;
+  strong { font-size: 21px; color: $brand; margin-left: 5px; }
 }
-.summary strong, .remove {
-  color: #d94738;
-}
-.summary strong {
-  font-size: 19px;
+.remove { color: #cc4545; }
+@media (max-width: 700px) {
+  .cart-header .el-select { width: 100%; }
+  .cart-tools .summary { width: 100%; order: -1; text-align: right; }
+  .cart-tools .el-button { padding-inline: 11px; }
 }
 </style>

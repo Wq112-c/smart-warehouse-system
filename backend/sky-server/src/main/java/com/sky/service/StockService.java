@@ -2,6 +2,7 @@ package com.sky.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sky.dto.StockInDTO;
 import com.sky.dto.StockSearchDTO;
 import com.sky.entity.Stock;
 import com.sky.entity.StockRecord;
@@ -10,7 +11,9 @@ import com.sky.vo.StockVO;
 import java.util.List;
 
 public interface StockService {
-//    void inStock(Long goodsId, Integer num, String operator, String remark);
+    void manualIn(StockInDTO dto);
+
+    void manualOut(StockInDTO dto);
 
     void outStock(Long goodsId, Integer num, String operator, String remark);
 

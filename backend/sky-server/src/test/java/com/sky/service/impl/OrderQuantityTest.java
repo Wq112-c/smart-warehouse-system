@@ -37,7 +37,7 @@ class OrderQuantityTest {
             dto.setGoodsList(Arrays.asList(line(1), line(num)));
             assertThrows(BaseException.class, () -> orders.createOrder(dto));
             assertThrows(BaseException.class, () -> cart.addCart(1L, num, BigDecimal.ONE));
-            assertThrows(BaseException.class, () -> cart.updateNum(1L, num));
+            assertThrows(BaseException.class, () -> cart.updateNum(1L, num, 0));
         }
     }
 

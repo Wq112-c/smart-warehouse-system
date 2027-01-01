@@ -2,7 +2,6 @@ package com.sky.controller.WarehouSestaff;
 
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
@@ -45,9 +44,7 @@ public class StockController {
     @SaCheckPermission("stock:in")
     @PostMapping("/in")
     public Result<?> stockIn(@RequestBody StockInDTO dto){
-        // 当前登录人，前端不用传
-        Long operateUserId = StpUtil.getLoginIdAsLong();
-        stockService.addStock(dto.getGoodsId(), dto.getQuantity(), operateUserId, dto.getRemark());
+        stockService.manualIn(dto);
         return Result.success();
     }
 
@@ -57,8 +54,7 @@ public class StockController {
     @PostMapping("/out")
     @SaCheckPermission("stock:out")
     public Result<String> outStock(@RequestBody StockInDTO dto) {
-        Long operateUserId = StpUtil.getLoginIdAsLong();
-        stockService.outStock(dto.getGoodsId(), dto.getQuantity(), String.valueOf(operateUserId), dto.getRemark());
+        stockService.manualOut(dto);
         return Result.success("出库成功");
     }
     //根据id查询单个商品库存

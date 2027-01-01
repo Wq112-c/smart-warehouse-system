@@ -1,9 +1,31 @@
 <template>
   <div class="app-container">
-    <!-- 顶部搜索和新增 -->
-    <div class="toolbar">
+    <header class="page-heading">
       <div>
-        <el-select v-if="$store.getters.can('cart:manage')" v-model="cartSupplierId" clearable filterable placeholder="选择购物车结算供应商" style="margin-right:10px">
+        <h1>{{ $store.getters.management ? '供应商管理' : '供应商选购' }}</h1>
+        <p>共 {{ total }} 家供应商</p>
+      </div>
+      <div class="page-actions supplier-actions">
+        <el-button v-if="$store.getters.can('cart:manage')" icon="el-icon-shopping-cart-2" :type="$store.getters.can('supplier:add') ? 'default' : 'primary'" :disabled="retrying" @click="$refs.cart.open(cartSupplierId)">查看购物车</el-button>
+        <el-button v-if="$store.getters.can('supplier:add')" type="primary" icon="el-icon-plus" @click="openAddDialog">新增供应商</el-button>
+      </div>
+    </header>
+    <div v-if="pending && $store.getters.can('userorder:add')" class="pending-order">
+      <span>上次{{ pending.goodsList[0].cartId ? '购物车' : '直接' }}下单未确认，共 {{ pending.goodsList.length }} 项。重试会沿用原请求。</span>
+      <div>
+        <el-button type="text" :disabled="retrying" @click="discardPending">放弃重试</el-button>
+        <el-button type="primary" size="small" :loading="retrying" @click="retryOrder">重试原请求</el-button>
+      </div>
+    </div>
+    <div v-if="currentOrderId && !payDialogVisible" class="pending-order">
+      订单 {{ currentOrderId }} 已创建
+      <el-button type="text" :disabled="orderLoading" @click="openPayment(currentOrderId)">继续确认下单</el-button>
+    </div>
+    <section class="data-panel">
+      <div class="table-tools">
+        <el-input v-model="searchName" placeholder="搜索供应商名称" prefix-icon="el-icon-search" clearable @clear="handleSearch" @keyup.enter.native="handleSearch" />
+        <el-button type="primary" @click="handleSearch">搜索</el-button>
+        <el-select v-if="$store.getters.can('cart:manage')" v-model="cartSupplierId" clearable filterable placeholder="选择购物车结算供应商" class="supplier-choice">
           <el-option
             v-for="item in supplierAllOptions"
             :key="item.id"
@@ -11,52 +33,36 @@
             :value="item.id"
           />
         </el-select>
-        <el-input
-          v-model="searchName"
-          placeholder="请输入供应商名称"
-          style="width: 200px; margin-right: 10px;"
-          clearable
-          @keyup.enter.native="handleSearch"
-        />
-        <el-button type="primary" icon="el-icon-search" @click="handleSearch">搜索</el-button>
       </div>
-      <div class="supplier-actions">
-        <el-button v-if="$store.getters.can('cart:manage')" type="primary" icon="el-icon-shopping-cart-2" @click="$refs.cart.open(cartSupplierId)">查看购物车</el-button>
-        <el-button v-if="$store.getters.can('supplier:add')" type="success" icon="el-icon-plus" @click="openAddDialog">新增供应商</el-button>
-      </div>
-    </div>
-    <div v-if="currentOrderId && !payDialogVisible" class="pending-order">
-      订单 {{ currentOrderId }} 已创建
-      <el-button type="text" :disabled="orderLoading" @click="openPayment(currentOrderId)">继续确认下单</el-button>
-    </div>
-    <!-- 供应商表格 -->
-    <el-table v-loading="loading" :data="tableData" border>
-      <el-table-column type="index" label="序号" width="80" />
-      <el-table-column prop="supplierName" label="供应商名称" min-width="150" />
-      <el-table-column prop="contactPerson" label="联系人" width="120" />
-      <el-table-column prop="phone" label="手机号" width="150" />
-      <el-table-column prop="address" label="地址" min-width="200" />
-      <el-table-column label="操作" width="280">
-        <template slot-scope="scope">
-          <el-button v-if="$store.getters.can('logistics:query')" type="success" size="mini" icon="el-icon-check" @click="handleSelect(scope.row)">选购</el-button>
-          <el-button v-if="$store.getters.can('supplier:update')" type="primary" size="mini" icon="el-icon-edit" @click="handleEdit(scope.row)">编辑</el-button>
-          <el-button v-if="$store.getters.can('supplier:delete')" type="danger" size="mini" icon="el-icon-delete" @click="handleDelete(scope.row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <!-- 分页 -->
-    <el-pagination
-      style="margin-top:20px; text-align:right;"
-      background
-      layout="total, prev, pager, next"
-      :total="total"
-      :current-page="page"
-      :page-size="pageSize"
-      @current-change="handlePageChange"
-    />
-    <!-- 新增/编辑供应商弹窗 -->
+      <el-table v-loading="loading" class="record-list" :data="tableData">
+        <el-table-column type="index" class-name="field-index" label="序号" width="72" :index="(page - 1) * pageSize + 1" />
+        <el-table-column class-name="field-title" label="供应商名称" min-width="220">
+          <template slot-scope="{ row }">
+            <span class="company"><i class="el-icon-office-building" /><strong>{{ row.supplierName }}</strong></span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="contactPerson" class-name="field-contact" label="联系人" width="120" />
+        <el-table-column prop="phone" label="手机号" width="150" />
+        <el-table-column prop="address" class-name="field-address" label="地址" min-width="200" />
+        <el-table-column class-name="field-actions" label="操作" :width="$store.getters.management ? 234 : 112">
+          <template slot-scope="{ row }">
+            <el-button v-if="$store.getters.can('logistics:query')" type="primary" size="mini" plain icon="el-icon-shopping-bag-2" :disabled="retrying" @click="handleSelect(row)">选购</el-button>
+            <el-button v-if="$store.getters.can('supplier:update')" type="text" @click="handleEdit(row)">编辑</el-button>
+            <el-button v-if="$store.getters.can('supplier:delete')" type="text" class="danger-link" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        background
+        layout="total, prev, pager, next"
+        :total="total"
+        :current-page="page"
+        :page-size="pageSize"
+        @current-change="handlePageChange"
+      />
+    </section>
     <el-dialog :title="form.id ? '修改供应商' : '新增供应商'" :visible.sync="dialogVisible" width="500px">
-      <el-form :model="form" label-width="100px">
+      <el-form :model="form" label-position="top">
         <el-form-item label="供应商名称">
           <el-input v-model="form.supplierName" placeholder="请输入供应商名称" />
         </el-form-item>
@@ -71,8 +77,8 @@
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button @click="dialogVisible = false">取 消</el-button>
-        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitForm">保存</el-button>
       </div>
     </el-dialog>
     <!-- 物料选择弹窗 -->
@@ -84,31 +90,26 @@
       :close-on-click-modal="false"
       :close-on-press-escape="!materialLoading"
     >
-      <div style="margin-bottom:15px;">
-        当前选择的供应商：<strong style="color:#409EFF;">{{ currentSupplier ? currentSupplier.supplierName : '' }}</strong>
+      <div class="purchase-bar">
+        <strong>{{ currentSupplier ? currentSupplier.supplierName : '' }}</strong>
+        <span>已选 {{ selectedMaterials.length }} 种物料</span>
       </div>
-      <el-table
-        v-loading="materialLoading"
-        :data="materialList"
-        border
-        stripe
-        @selection-change="handleSelectionChange"
-      >
+      <el-table v-loading="materialLoading" class="record-list with-selection" :data="materialList" max-height="380" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="55" :selectable="canPurchase" />
-        <el-table-column prop="materialName" label="物料名称" />
-        <el-table-column prop="spec" label="规格" />
-        <el-table-column prop="unit" label="单位" />
-        <el-table-column label="采购数量" width="150">
+        <el-table-column prop="materialName" class-name="field-title" label="物料名称" min-width="136" />
+        <el-table-column prop="spec" class-name="field-spec" label="规格" min-width="96" />
+        <el-table-column prop="unit" class-name="field-unit" label="单位" />
+        <el-table-column class-name="field-number" label="采购数量" width="168">
           <template slot-scope="scope">
             <el-input-number v-model="scope.row.buyNum" :min="1" :max="9999" :precision="0" size="mini" />
           </template>
         </el-table-column>
-        <el-table-column prop="unitPrice" label="参考单价" />
-        <el-table-column prop="safeQty" label="安全库存" />
-        <el-table-column prop="remark" label="备注" />
-        <el-table-column v-if="$store.getters.can('cart:manage')" label="操作" width="140" align="center">
+        <el-table-column prop="unitPrice" class-name="field-price" label="参考单价" min-width="110" />
+        <el-table-column prop="safeQty" class-name="field-warn" label="安全库存" min-width="102" />
+        <el-table-column prop="remark" class-name="field-note" label="备注" min-width="96" show-overflow-tooltip />
+        <el-table-column v-if="$store.getters.can('cart:manage')" class-name="field-actions" label="操作" width="154" align="center">
           <template slot-scope="{ row }">
-            <el-button v-if="canPurchase(row)" size="mini" icon="el-icon-shopping-cart-2" @click="addMaterialToCart(row)">加入购物车</el-button>
+            <el-button v-if="canPurchase(row)" type="primary" plain size="mini" icon="el-icon-shopping-cart-2" @click="addMaterialToCart(row)">加入购物车</el-button>
             <span v-else>{{ row.status === 1 ? '未设置单价' : '已禁用' }}</span>
           </template>
         </el-table-column>
@@ -119,7 +120,7 @@
         <el-button v-if="$store.getters.can('userorder:add')" type="primary" :disabled="materialLoading || !selectedMaterials.length" @click="submitPurchaseOrder">勾选项直接下单</el-button>
       </div>
     </el-dialog>
-    <shopping-cart ref="cart" :allow-order="$store.getters.can('userorder:add')" :suppliers="supplierAllOptions" @ordered="openPayment" />
+    <shopping-cart ref="cart" :allow-order="$store.getters.can('userorder:add')" :suppliers="supplierAllOptions" @ordered="openPayment" @unconfirmed="restorePending" />
     <el-dialog
       title="确认下单"
       :visible.sync="payDialogVisible"
@@ -135,32 +136,34 @@
             <span>订单号：{{ orderInfo.orderNumber }}</span>
             <strong>合计 ¥{{ Number(orderInfo.totalAmount).toFixed(2) }}</strong>
           </div>
-          <el-table :data="orderInfo.itemList" max-height="300" border>
-            <el-table-column prop="materialName" label="物料名称" min-width="140" />
-            <el-table-column prop="num" label="数量" width="80" align="right" />
-            <el-table-column prop="price" label="单价（元）" align="right" />
-            <el-table-column prop="subtotal" label="小计（元）" align="right" />
+          <el-table class="record-list" :data="orderInfo.itemList" max-height="300">
+            <el-table-column prop="materialName" class-name="field-title" label="物料名称" min-width="140" />
+            <el-table-column prop="num" class-name="field-number" label="数量" width="80" align="right" />
+            <el-table-column prop="price" class-name="field-price" label="单价（元）" min-width="114" align="right" />
+            <el-table-column prop="subtotal" class-name="field-amount" label="小计（元）" min-width="114" align="right" />
           </el-table>
         </template>
         <p v-else-if="!orderLoading">
           订单 {{ currentOrderId }} 已创建，暂时无法读取明细。
           <el-button type="text" @click="loadOrderDetail">重新加载</el-button>
         </p>
-        <p>确认后将模拟支付并进入待入库状态，不会实际扣款。</p>
+        <p class="payment-note">确认后将模拟支付并进入待入库状态，不会实际扣款。</p>
       </div>
       <div slot="footer">
         <el-button :disabled="paying" @click="payDialogVisible = false">暂不确认</el-button>
-        <el-button type="primary" :loading="paying" :disabled="orderLoading" @click="handlePayConfirm">确认下单</el-button>
+        <el-button type="primary" :loading="paying" :disabled="orderLoading || !orderInfo" @click="handlePayConfirm">确认下单</el-button>
       </div>
     </el-dialog>
   </div>
 </template>
+
 <script>
 import { addSupplier, getSupplierList, deleteSupplier, updateSupplier, getSupplierById, getSupplierAll } from '@/api/supplier'
 import { getMaterialPage } from '@/api/material'
 import { addToCart } from '@/api/shoppingCart'
 import ShoppingCart from './ShoppingCart.vue'
-import { createOrder, getOrderById, orderOut } from '@/api/order'
+import { getOrderById, orderOut } from '@/api/order'
+import { submitOrder, pendingOrder, forgetOrder } from './orderIntent'
 export default {
   name: 'SupplierIndex',
   components: { ShoppingCart },
@@ -191,6 +194,8 @@ export default {
       orderInfo: null,
       orderLoading: false,
       paying: false,
+      pending: null,
+      retrying: false,
 
       // 购物车结算供应商
       cartSupplierId: null,
@@ -198,6 +203,7 @@ export default {
     }
   },
   created() {
+    this.restorePending()
     this.getList()
     if (this.$store.getters.can('cart:manage')) {
       this.loadSupplierAll()
@@ -289,7 +295,7 @@ export default {
       }
       this.materialLoading = true
       try {
-        await addToCart(row.id, row.buyNum, row.unitPrice)
+        await addToCart(row.id, row.buyNum)
         this.$message.success(`${row.materialName} × ${row.buyNum} 已加入购物车`)
       } catch (err) {
         // 请求失败时保留输入数量，错误由请求拦截器提示。
@@ -322,7 +328,7 @@ export default {
       this.selectedMaterials = val
     },
     async submitPurchaseOrder() {
-      if (this.materialLoading) return
+      if (!this.materialDialogVisible || this.materialLoading) return
       if (this.selectedMaterials.length === 0) {
         return this.$message.warning('请至少勾选一种物料')
       }
@@ -343,16 +349,44 @@ export default {
       }
       try {
         this.materialLoading = true
-        const res = await createOrder(orderData)
+        const res = await submitOrder(orderData, this.$confirm)
+        if (!res) return
         this.materialDialogVisible = false
         this.openPayment(res.data)
       } catch (err) {
-        this.$message.error('下单失败，请查看控制台')
+        await this.restorePending()
       } finally {
         this.materialLoading = false
       }
     },
+    async restorePending() {
+      this.pending = await pendingOrder()
+    },
+    async retryOrder() {
+      if (this.retrying || !this.pending) return
+      this.retrying = true
+      try {
+        const res = await submitOrder(this.pending, this.$confirm)
+        if (res) this.openPayment(res.data)
+      } catch (_) {
+        this.$message.warning('下单结果尚未确认，已保留原请求')
+      } finally {
+        await this.restorePending()
+        this.retrying = false
+      }
+    },
+    async discardPending() {
+      const id = this.pending.requestId
+      try {
+        await this.$confirm('放弃重试不会撤销已生成的订单。请先核实订单列表，下次提交将创建新订单。', '放弃重试', { type: 'warning' })
+        forgetOrder(id)
+        await this.restorePending()
+      } catch (_) {
+        // 取消时保留原请求。
+      }
+    },
     openPayment(orderId) {
+      this.pending = null
       this.currentOrderId = orderId
       this.orderInfo = null
       this.payDialogVisible = true
@@ -379,7 +413,7 @@ export default {
       }
     },
     async handlePayConfirm() {
-      if (!this.payDialogVisible || !this.currentOrderId || this.orderLoading || this.paying) return
+      if (!this.payDialogVisible || !this.currentOrderId || !this.orderInfo || this.orderLoading || this.paying) return
       this.paying = true
       try {
         await orderOut(this.currentOrderId)
@@ -395,35 +429,29 @@ export default {
   }
 }
 </script>
-<style scoped>
-.toolbar {
-  margin-bottom: 20px;
+
+<style scoped lang="scss">
+@import '~@/styles/variables';
+
+.supplier-choice { margin-left: auto; }
+.company {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
+  i { background: #ebf7f3; color: $brand; font-size: 17px; padding: 9px; border-radius: 9px; }
+  strong { color: $ink; font-weight: 600; }
 }
-.supplier-actions {
+.pending-order, .purchase-bar {
+  background: #eaf7f3;
+  border-radius: 8px;
   display: flex;
-  margin-left: auto;
-}
-.pending-order {
-  margin-bottom: 12px;
-  font-size: 14px;
-}
-.order-summary {
-  display: flex;
+  padding: 12px 16px;
+  gap: 8px;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
   margin-bottom: 16px;
+  color: #096d60;
 }
-.order-summary strong {
-  font-size: 18px;
-  color: #d94738;
-}
-.app-container {
-  padding: 20px;
-  background-color: #fff;
-}
+.payment-note { color: $muted; margin-top: 16px; line-height: 1.6; }
 </style>

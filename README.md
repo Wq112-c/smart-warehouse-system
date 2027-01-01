@@ -1,4 +1,4 @@
-# 智能仓储采购管理系统
+# 企业物资采购与仓储管理平台
 
 一个前后端分离的仓储采购项目。普通用户在客户端选购物料并确认订单，仓库员在管理端审核出入库，管理员查看全局统计、维护物料和供应商。确认下单模拟付款，不产生真实扣款。
 
@@ -41,7 +41,7 @@ SOURCE backend/sql/schema.sql
 SOURCE backend/sql/data.sql
 ```
 
-`SOURCE` 是 MySQL 客户端命令，独占一行。脚本不切换数据库。建表后共 15 张表，演示数据已包含购物车权限，无需执行旧库补丁 `cart-permission.sql`。
+`SOURCE` 是 MySQL 客户端命令，独占一行。脚本不切换数据库。建表后共 17 张表，含订单幂等记录、缓存失效任务和三条初始缓存版本。演示数据已包含购物车权限。新库不需要执行任何增量脚本。
 
 **保存首次执行 data.sql 时显示的三组登录信息。** 每次在空库初始化都会生成独立随机密码，结果列名为 `demo_password`。这些手机号仅为本地登录标识。只要任一业务表已有记录，脚本就跳过写入，不会重置账号密码。数据脚本使用一次性存储过程，成功后自动移除。若丢失演示密码，请换一个全新的空库初始化，不要删除已有业务表。
 
@@ -58,6 +58,19 @@ CREATE USER 'warehouseapp'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
 GRANT SELECT, INSERT, UPDATE, DELETE ON warehousedemo.* TO 'warehouseapp'@'localhost';
 EXIT
 ```
+
+### 从旧版演示库升级
+
+已经用新版 schema.sql 建库的用户跳过此节。若使用提交 6e8a2fa 创建的 15 表旧库，先备份并停止所有实例写入。在库的副本上按顺序验证下列脚本，确认结果后再切换前后端。已执行过某项升级的库先核对结构，避免重复执行。不要在旧库上重跑 schema.sql 或 data.sql。
+
+| 顺序 | 增量脚本 | 用途 |
+| --- | --- | --- |
+| 1 | [p1-01-order-request.sql](backend/sql/p1-01-order-request.sql) | 绑定登录用户、请求号与原订单 |
+| 2 | [p1-02-manual-stock.sql](backend/sql/p1-02-manual-stock.sql) | 防止同一次手工出入库重复记账 |
+| 3 | [p1-03-cart-up.sql](backend/sql/p1-03-cart-up.sql) | 检查并合并历史重复购物车行，保留原表，增加唯一键与版本号 |
+| 4 | [p1-10-cache-up.sql](backend/sql/p1-10-cache-up.sql) | 建立缓存失效任务并初始化三个范围 |
+
+使用 MySQL 客户端整文件执行，出错即停止。购物车迁移需要建表、重命名、锁表和存储过程权限。保留迁移前的完整备份。回退前停止写入并核对迁移后新增的数据，购物车和缓存的 down 脚本仅在各自文件头所列前提满足时使用。
 
 ## 3. 启动 Redis 和后端
 
@@ -89,7 +102,7 @@ $env:MYBATIS_PLUS_CONFIGURATION_LOG_IMPL = 'org.apache.ibatis.logging.nologging.
 java -jar sky-server/target/sky-server-1.0-SNAPSHOT.jar --logging.level.com.sky.mapper=WARN
 ```
 
-看到 `Started SkyApplication` 后保留该终端。后端监听 `127.0.0.1:8080`。环境变量只对当前终端有效，重新开终端要重新设置。请特别检查 `SKY_DATASOURCE_DATABASE`，它覆盖项目默认库名。
+看到 `Started SkyApplication` 后保留该终端。后端监听 `127.0.0.1:8080`。环境变量只对当前终端有效，重新开终端要重新设置。请特别检查 `SKY_DATASOURCE_DATABASE`，它应与创建的演示库名称一致。
 
 ## 4. 启动前端
 
@@ -116,7 +129,11 @@ npm.cmd run dev -- --host 127.0.0.1 --port 9528
 
 用户下单使用 `user_orders` 和 `user_order_detail`。独立采购统计使用 `purchase` 和 `purchase_detail`，初始为 1 张采购单、6 件物料、41.00 元。两类金额分开核算。
 
+订单列表只读取摘要，点击详情后再查询明细。若建单时网络中断，可在原登录会话中重试原请求，避免重复建单。结算时服务端按数据库当前有效单价计算，订单明细保留成交价。
+
 ## 6. 测试与排查
+
+默认 Maven 测试会跳过需要专用 MySQL 或 Redis 实例的集成测试。这些测试会重建或写入测试表，只能使用隔离测试环境。
 
 | 检查项 | 在对应目录执行 |
 | --- | --- |

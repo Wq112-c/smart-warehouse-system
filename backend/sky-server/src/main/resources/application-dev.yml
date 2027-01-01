@@ -3,7 +3,7 @@ sky:
     driver-class-name: com.mysql.cj.jdbc.Driver
     host: "${DB_HOST:localhost}"
     port: 3306
-    database: demo01
+    database: "${DB_DATABASE:warehousedemo}"
     username: "${DB_USERNAME}"
     password: "${DB_PASSWORD}"
 

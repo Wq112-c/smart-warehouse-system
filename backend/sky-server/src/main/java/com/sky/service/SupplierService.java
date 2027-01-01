@@ -18,8 +18,4 @@ public interface SupplierService extends IService<Supplier> {
     void delete(List<Long> ids);
 
     List<Supplier> listAllSupplier();
-
-    void clearSupplierInfoCache(Long id);
-
-    void clearSupplierAllCache();
 }

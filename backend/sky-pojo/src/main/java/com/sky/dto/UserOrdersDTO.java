@@ -8,6 +8,9 @@ import java.util.List;
 
 @Data
 public class UserOrdersDTO {
+    // 新购买使用新标识，超时重试沿用原值。用户身份只取登录会话。
+    private String requestId;
+
     // 下单客户 (销售时用)
     @JsonSerialize(using = ToStringSerializer.class)
     private Long userId;

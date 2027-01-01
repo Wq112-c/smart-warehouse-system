@@ -91,8 +91,10 @@ CREATE TABLE shopping_cart (
     price DECIMAL(10,2) NOT NULL,
     create_time DATETIME,
     update_time DATETIME,
+    version INT NOT NULL DEFAULT 0 COMMENT '购物车乐观锁版本',
     PRIMARY KEY (id),
-    KEY idx_cart_user_material (user_id, material_id)
+    UNIQUE KEY uk_cart_user_material (user_id, material_id),
+    CONSTRAINT chk_cart_num_positive CHECK (num > 0) ENFORCED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 用户下单。订单明细的 order_id 指向主键 id，不是业务编号 order_number。
@@ -179,7 +181,11 @@ CREATE TABLE stock_record (
     remark VARCHAR(500),
     create_time DATETIME NOT NULL,
     PRIMARY KEY (id),
-    KEY idx_record_goods_time (goods_id, create_time)
+    KEY idx_record_goods_time (goods_id, create_time),
+    business_source VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT '业务来源',
+    business_no VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT '业务单号',
+    line_no INT UNSIGNED NULL COMMENT '业务明细行号',
+    UNIQUE KEY uk_stock_record_business (business_source, business_no, line_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 可选 AI 模块。演示数据不含任何对话。
@@ -198,3 +204,29 @@ CREATE TABLE ai_chat_log (
     KEY idx_ai_log_session (session_id),
     KEY idx_ai_log_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 提交请求与订单的对应关系，供超时重试使用。
+CREATE TABLE user_order_request (
+    user_id BIGINT NOT NULL COMMENT '登录用户 ID',
+    request_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '客户端本次提交标识',
+    request_hash BINARY(32) NOT NULL COMMENT '供应商、物料数量、购物车行及备注的 SHA-256',
+    order_id BIGINT NULL COMMENT '原事务内回填的订单 ID',
+    PRIMARY KEY (user_id, request_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='下单请求与成交订单的对应关系';
+
+-- 三个缓存范围均需要初始版本，空库也要执行。
+CREATE TABLE cache_invalidation_task (
+    scope VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    generation CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '本批次的唯一命名空间',
+    state ENUM('PENDING','DONE','FAILED') NOT NULL,
+    attempts INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '当前批次连续失败次数',
+    next_retry_at DATETIME(3) NULL,
+    last_error VARCHAR(255) NULL,
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (scope)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='按范围合并的缓存失效任务与读缓存开关';
+
+INSERT INTO cache_invalidation_task(scope, generation, state)
+VALUES ('SUPPLIER', REPLACE(UUID(),'-',''), 'DONE'),
+       ('MATERIAL', REPLACE(UUID(),'-',''), 'DONE'),
+       ('HOME', REPLACE(UUID(),'-',''), 'DONE');

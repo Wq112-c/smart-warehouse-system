@@ -1,33 +1,26 @@
 <template>
-  <div class="navbar">
-    <hamburger :is-active="sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
-
+  <header class="navbar">
+    <hamburger :is-active="sidebar.opened" @toggleClick="toggleSideBar" />
     <breadcrumb class="breadcrumb-container" />
-
-    <div class="right-menu">
-      <el-tag class="right-menu-item" size="small">{{ $store.getters.management ? '管理端' : '客户端' }}</el-tag>
-      <el-dropdown class="avatar-container" trigger="click">
-        <div class="avatar-wrapper">
-          <div v-if="!avatar" class="avatar-placeholder">{{ nameInitial }}</div>
-          <img v-else :src="avatar+'?imageView2/1/w/80/h/80'" class="user-avatar">
-          <i class="el-icon-caret-bottom" />
-        </div>
-        <el-dropdown-menu slot="dropdown" class="user-dropdown">
-          <router-link to="/">
-            <el-dropdown-item>
-              返回首页
-            </el-dropdown-item>
-          </router-link>
-          <router-link to="/profile">
-            <el-dropdown-item>个人中心</el-dropdown-item>
-          </router-link>
-          <el-dropdown-item divided @click.native="logout">
-            <span style="display:block;">退出登录</span>
-          </el-dropdown-item>
-        </el-dropdown-menu>
-      </el-dropdown>
-    </div>
-  </div>
+    <div class="portal">{{ management ? '管理端' : '客户端' }}</div>
+    <el-dropdown trigger="click">
+      <button type="button" class="account">
+        <img v-if="avatar" :src="avatar" alt="">
+        <span v-else class="initial">{{ displayName.slice(0, 1) }}</span>
+        <strong>{{ displayName }}</strong>
+        <i class="el-icon-arrow-down" />
+      </button>
+      <el-dropdown-menu slot="dropdown">
+        <router-link :to="management ? '/dashboard' : '/client/home'">
+          <el-dropdown-item icon="el-icon-house">返回首页</el-dropdown-item>
+        </router-link>
+        <router-link v-if="$store.getters.can('user:profile')" to="/profile/index">
+          <el-dropdown-item icon="el-icon-user">个人中心</el-dropdown-item>
+        </router-link>
+        <el-dropdown-item divided icon="el-icon-switch-button" @click.native="logout">退出登录</el-dropdown-item>
+      </el-dropdown-menu>
+    </el-dropdown>
+  </header>
 </template>
 
 <script>
@@ -36,125 +29,69 @@ import Breadcrumb from '@/components/Breadcrumb'
 import Hamburger from '@/components/Hamburger'
 
 export default {
-  components: {
-    Breadcrumb,
-    Hamburger
-  },
+  components: { Breadcrumb, Hamburger },
   computed: {
-    ...mapGetters([
-      'sidebar',
-      'avatar',
-      'name'
-    ]),
-    nameInitial() {
-      return (this.name || '管').charAt(0)
+    ...mapGetters(['sidebar', 'avatar', 'name', 'management']),
+    displayName() {
+      return this.name || '用户'
     }
   },
   methods: {
     toggleSideBar() {
       this.$store.dispatch('app/toggleSideBar')
     },
-    logout() {
-      this.$store.dispatch('user/logout')
-        .then(() => {
-          this.$router.push(`/login?redirect=${this.$route.fullPath}`)
-        })
-        .catch(() => {
-          this.$router.push(`/login?redirect=${this.$route.fullPath}`)
-        })
+    async logout() {
+      await this.$store.dispatch('user/logout').catch(() => {})
+      this.$router.push({ path: '/login', query: { redirect: this.$route.fullPath }})
     }
   }
 }
 </script>
 
-<style lang="scss" scoped>
+<style scoped lang="scss">
+@import '~@/styles/variables';
+
 .navbar {
-  height: 50px;
-  overflow: hidden;
-  position: relative;
+  height: $header-height;
+  display: flex;
+  align-items: center;
+  padding: 0 28px 0 20px;
   background: #fff;
-  box-shadow: 0 1px 4px rgba(0,21,41,.08);
-
-  .hamburger-container {
-    line-height: 46px;
-    height: 100%;
-    float: left;
-    cursor: pointer;
-    transition: background .3s;
-    -webkit-tap-highlight-color:transparent;
-
-    &:hover {
-      background: rgba(0, 0, 0, .025)
-    }
+  border-bottom: 1px solid $line;
+}
+.portal {
+  margin-left: auto;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: $brand;
+  background: #edf8f5;
+  border-radius: 6px;
+}
+.account {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 0 0 0 20px;
+  margin-left: 20px;
+  background: none;
+  border: 0;
+  border-left: 1px solid $line;
+  color: $ink;
+  cursor: pointer;
+  strong { font-weight: 500; max-width: 140px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  .initial, img {
+    width: 33px;
+    height: 33px;
+    border-radius: 50%;
+    background: #125f59;
+    color: white;
+    line-height: 33px;
   }
-
-  .breadcrumb-container {
-    float: left;
-  }
-
-  .right-menu {
-    float: right;
-    height: 100%;
-    line-height: 50px;
-
-    &:focus {
-      outline: none;
-    }
-
-    .right-menu-item {
-      display: inline-block;
-      padding: 0 8px;
-      height: 100%;
-      font-size: 18px;
-      color: #5a5e66;
-      vertical-align: text-bottom;
-
-      &.hover-effect {
-        cursor: pointer;
-        transition: background .3s;
-
-        &:hover {
-          background: rgba(0, 0, 0, .025)
-        }
-      }
-    }
-
-    .avatar-container {
-      margin-right: 30px;
-
-      .avatar-wrapper {
-        margin-top: 5px;
-        position: relative;
-
-        .user-avatar {
-          cursor: pointer;
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
-        }
-
-        .avatar-placeholder {
-          cursor: pointer;
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          background: #2f54eb;
-          color: #fff;
-          font-size: 18px;
-          line-height: 40px;
-          text-align: center;
-          display: inline-block;
-        }
-
-        .el-icon-caret-bottom {
-          cursor: pointer;
-          position: absolute;
-          right: -20px;
-          top: 25px;
-          font-size: 12px;
-        }
-      }
-    }
-  }
+  i { color: $muted; font-size: 12px; }
+}
+@media (max-width: 650px) {
+  .navbar { padding: 0 14px 0 8px; }
+  .account { margin-left: 10px; padding-left: 10px; gap: 6px; }
+  .account strong { display: none; }
 }
 </style>

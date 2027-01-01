@@ -10,8 +10,8 @@ import java.util.List;
 public interface ShoppingCartService extends IService<ShoppingCart> {
     // 添加购物车（存在就累加数量）
     void addCart(Long materialId, Integer num, BigDecimal price);
-    // 修改数量
-    void updateNum(Long cartId, Integer num);
+    // 按原版本修改数量，返回新版本
+    int updateNum(Long cartId, Integer num, Integer version);
     // 删除单条
     void removeOne(Long cartId);
     // 批量删除

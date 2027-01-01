@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -30 800 578" fill="none">
+  <defs>
+    <linearGradient id="deck" x2=".6" y2="1"><stop stop-color="#effdfa"/><stop offset="1" stop-color="#c4e8df"/></linearGradient>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#c2deda"/><stop offset=".16" stop-color="#fbfffd"/><stop offset="1" stop-color="#e9f5ee"/></linearGradient>
+    <linearGradient id="roof" x2="1" y2=".3"><stop stop-color="#32c4a3"/><stop offset="1" stop-color="#0c8d80"/></linearGradient>
+    <linearGradient id="side"><stop stop-color="#86bab7"/><stop offset="1" stop-color="#c0e2dd"/></linearGradient>
+    <linearGradient id="leaf" x2=".9" y2=".4"><stop stop-color="#168c75"/><stop offset="1" stop-color="#5dd6a1"/></linearGradient>
+    <linearGradient id="asphalt" x2="1" y2="0"><stop stop-color="#88b6b3"/><stop offset="1" stop-color="#9ccac1"/></linearGradient>
+    <pattern id="slat" patternUnits="userSpaceOnUse" width="12" height="10"><path d="M0 0V10" stroke="#447b78" opacity=".2" stroke-width="1.4"/></pattern>
+    <pattern id="glass" width="24" height="48" patternUnits="userSpaceOnUse"><rect width="22" height="44" fill="#225c64"/><path d="M0 34 22 12V0H0Z" fill="#3a8185"/></pattern>
+    <pattern id="panels" width="18" height="21" patternUnits="userSpaceOnUse"><rect width="17" height="20" fill="#255c68"/><path d="M9 0V20M0 10H17" stroke="#45818a" stroke-width=".7"/></pattern>
+    <g id="tree">
+      <ellipse cx="-8" cy="0" rx="23" ry="8" fill="#33796a" opacity=".15"/>
+      <path d="M0 0V-26" stroke="#365d57" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-19-35C-19-51-10-82 0-82S19-52 19-35C19-8-19-8-19-35" fill="url(#leaf)"/>
+      <path d="M0-18V-57M0-37l-9-10M0-29l9-11" stroke="#208e71" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="parcel">
+      <path d="M0 0-22-11V-34L0-23Z" fill="#c47a34"/>
+      <path d="M0 0 22-11V-34L0-23Z" fill="#efa449"/>
+      <path d="M-22-34 0-45 22-34 0-23Z" fill="#ffd48a"/>
+      <path d="M-13-38.5 9-27.5V-20L13-22V-29.5L-9-40.5Z" fill="#fff2c5"/>
+      <path d="M-18-21l8 4v6l-8-4Z" fill="#fff2d4"/>
+    </g>
+    <g id="pile">
+      <path d="M0 4-51-21 0-46 51-21Z" fill="#b9804f"/>
+      <path d="M0 4-51-21v5L0 9Z" fill="#815736"/><path d="M0 4 51-21v5L0 9Z" fill="#d39353"/>
+      <use xlink:href="#parcel" x="-23" y="-12"/><use xlink:href="#parcel" x="23" y="-12"/>
+      <use xlink:href="#parcel"/><use xlink:href="#parcel" x="-23" y="-36"/>
+      <use xlink:href="#parcel" y="-24"/>
+    </g>
+    <g id="door">
+      <rect x="-4" y="-97" width="78" height="97" fill="#86aca9"/>
+      <rect x="-2" y="-94" width="74" height="94" fill="#356369"/>
+      <path d="M5 0V-88H65V0" fill="#17434c"/>
+      <path d="M5-88H65V-25H5Z" fill="#82a9ac"/>
+      <path d="M5-77H65M5-67H65M5-57H65M5-47H65M5-37H65M5-27H65" stroke="#abc9c7" stroke-width="2"/>
+      <path d="M-7-4V-29M78-4V-29" stroke="#e59c27" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-7-11V-17M78-11V-17" stroke="#26464b" stroke-width="5"/>
+      <rect x="19" y="-119" width="32" height="17" rx="2" fill="#077668"/>
+    </g>
+    <g id="wheel">
+      <ellipse rx="11" ry="14" fill="#102f39"/><ellipse rx="6" ry="8" fill="#829e9f"/><ellipse rx="3" ry="4" fill="#d5ece9"/>
+    </g>
+  </defs>
+
+  <!-- Loading yard and approach road -->
+  <path d="M36 299 408 113 770 294 398 480Z" fill="#63aea1" opacity=".12" transform="translate(-6 42)"/>
+  <path d="M24 307 410 114 778 298V310L392 503 24 319Z" fill="#abd9d2"/>
+  <path d="M24 307 410 114 778 298 392 491Z" fill="url(#deck)" stroke="#f6fffc" stroke-width="3"/>
+  <path d="M305 446 690 254 750 284 365 476Z" fill="url(#asphalt)"/>
+  <path d="M343 458 717 271" stroke="white" stroke-dasharray="21 14" stroke-width="3"/>
+  <path d="M381 407 645 275M107 288l226 113" stroke="#fff" stroke-width="4"/>
+  <path d="M64 291 422 112 652 227 291 405Z" fill="#357977" opacity=".14"/>
+  <use xlink:href="#tree" x="663" y="219"/><use xlink:href="#tree" transform="translate(699 237) scale(.73)"/>
+  <use xlink:href="#tree" x="127" y="237"/>
+  <!-- Corrugated building -->
+  <g transform="matrix(1 .5 0 1 136 284)">
+    <path d="M0 0V-148H214V0" fill="url(#side)"/>
+    <path d="M0 0V-148H214V0" fill="url(#slat)"/>
+    <path d="M0-10H214V0H0Z" fill="#41908a"/>
+    <rect x="12" y="-117" width="190" height="37" fill="url(#glass)"/>
+    <path d="M0-145H214V-133H0Z" fill="#095c5a"/>
+    <path d="M16-68H82V-11H16Z" fill="#608d91"/>
+    <path d="M23-62H75V-11H23Z" fill="#255d64"/>
+    <path d="M49-62V-11M23-32H75" stroke="#9dcac6" stroke-width="3"/>
+    <path d="M13-75H87V-69H13Z" fill="#078276"/>
+  </g>
+  <g transform="matrix(1 -.5 0 1 350 391)">
+    <path d="M0 0V-148H282V0" fill="url(#wall)"/>
+    <path d="M0 0V-148H282V0" fill="url(#slat)" opacity=".42"/>
+    <path d="M0-145H282V-133H0Z" fill="#087a6f"/>
+    <path d="M0-10H282V0H0Z" fill="#169882"/>
+    <use xlink:href="#door" x="14"/><use xlink:href="#door" x="106"/><use xlink:href="#door" x="198"/>
+    <g fill="white" font-family="Arial,sans-serif" font-size="13" font-weight="bold" text-anchor="middle">
+      <text x="49" y="-106">01</text><text x="141" y="-106">02</text><text x="233" y="-106">03</text>
+    </g>
+  </g>
+  <path d="M128 132 418-13 640 98 350 243Z" fill="url(#roof)" transform="translate(0 1)"/>
+  <g transform="matrix(1 -.5 1 .5 128 133)">
+    <rect width="290" height="222" fill="url(#slat)"/>
+    <path d="M0 0H290V222H0Z" stroke="#77dfbf" stroke-width="3"/>
+    <g fill="url(#panels)" stroke="#8fdfce" stroke-width="3">
+      <rect x="28" y="38" width="108" height="63"/><rect x="153" y="38" width="108" height="63"/>
+      <rect x="28" y="121" width="108" height="63"/><rect x="153" y="121" width="108" height="63"/>
+    </g>
+  </g>
+  <path d="M128 133 350 244 640 99" stroke="#e7fff9" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M128 136 350 247v8L128 144Z" fill="#0d6864"/><path d="M350 247 640 102v8L350 255Z" fill="#108b79"/>
+  <!-- Pallets, trees and lane markings -->
+  <use xlink:href="#tree" x="91" y="292"/>
+  <use xlink:href="#tree" transform="translate(122 317) scale(.67)"/>
+  <use xlink:href="#pile" transform="translate(240 363) scale(.85)"/>
+  <use xlink:href="#parcel" x="291" y="375"/>
+  <use xlink:href="#pile" transform="translate(424 404) scale(.78)"/>
+  <path d="M381 414 359 425 335 413" stroke="#fafdf9" stroke-width="3"/>
+  <!-- Delivery truck -->
+  <g transform="translate(540 361)">
+    <path d="M-84-40-2-81 151-4 69 37Z" fill="#17565c" opacity=".22"/>
+    <g transform="matrix(1 .5 0 1 -64 -46)">
+      <path d="M0-8H156V6H0Z" fill="#213e4a"/>
+      <use xlink:href="#wheel" x="22" y="6"/><use xlink:href="#wheel" x="47" y="6"/><use xlink:href="#wheel" x="133" y="6"/>
+      <rect y="-74" width="105" height="66" rx="2" fill="#f7fffc"/>
+      <path d="M0-17H105V-8H0Z" fill="#048877"/>
+      <path d="M42-49 53-55 65-49 53-43ZM42-46 52-40V-28L42-34ZM55-40 65-46V-34L55-28Z" fill="#058878"/>
+      <path d="M109-55H141L156-28V0H148Q135-19 120-2H109Z" fill="#e79023"/>
+      <path d="M115-49H137L148-29H115Z" fill="#215461"/>
+      <path d="M116-23h8" stroke="#9a5416" stroke-width="3"/>
+    </g>
+    <path d="M-64-120 -8-148 97-95.5 41-67.5Z" fill="#fff"/>
+    <path d="M41-67.5 97-95.5V-29.5L41-1.5Z" fill="#b8dad7"/>
+    <path d="M45-46.5 77-30.5 92 4 45-19.5Z" fill="#e79023"/>
+    <path d="M51-37.5 73-26.5 84-1.5 51-18Z" fill="#215461"/>
+    <path d="M45-46.5 101-74.5 133-58.5 77-30.5Z" fill="#ffcf60"/>
+    <path d="M77-30.5 133-58.5 148-24 92 4Z" fill="#ffbd36"/>
+    <path d="M83-29 132-53 143-28 94-4Z" fill="#397580"/>
+    <path d="M92 4 148-24V8L92 36Z" fill="#ffc34c"/>
+    <path d="M92 27 148-1V8L92 36Z" fill="#314d57"/>
+    <path d="M96 13 105 8M135-6 144-11" stroke="white" stroke-width="6"/>
+    <path d="M110 7 130-3M110 13 130 3" stroke="#82521d" stroke-width="3"/>
+  </g>
+  <use xlink:href="#tree" transform="translate(207 390) scale(.56)"/>
+  <use xlink:href="#tree" transform="translate(177 374) scale(.78)"/>
+</svg>
